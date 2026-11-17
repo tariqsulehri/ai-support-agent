@@ -44,11 +44,6 @@ function applyTheme(colors: ThemeColors) {
     set('--va-primary-dk', colors.primaryDk ?? darken(colors.primary, 0.12))
     set('--va-primary-lt', colors.primaryLt ?? lighten(colors.primary, 0.92))
     set('--va-primary-md', colors.primaryMd ?? lighten(colors.primary, 0.80))
-    // The accent follows the host brand too, so the whole widget matches the page.
-    set('--va-teal',    colors.primary)
-    set('--va-teal-dk', colors.primaryDk ?? darken(colors.primary, 0.12))
-    set('--va-teal-lt', colors.primaryLt ?? lighten(colors.primary, 0.92))
-    set('--va-teal-md', colors.primaryMd ?? lighten(colors.primary, 0.80))
   } else {
     if (colors.primaryDk) set('--va-primary-dk', colors.primaryDk)
     if (colors.primaryLt) set('--va-primary-lt', colors.primaryLt)
