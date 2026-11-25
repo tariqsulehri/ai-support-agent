@@ -20,7 +20,11 @@ settings, and what to do after posting. Copy, paste and post.
 | `demo/output/social/aiscripto-demo-4x5.mp4` | 1080x1350 portrait | 1:09 | Instagram feed (optional), LinkedIn, Threads, X |
 | `demo/output/social/aiscripto-demo-16x9.mp4` | 1920x1080 landscape | 1:09 | X (alternative), website, email |
 | `demo/output/final-demo.mp4` | 1920x1080 landscape | 3:47 | **YouTube (full video)**, Facebook Page video, LinkedIn (optional long version) |
-| `demo/output/social/cover-9x16.jpg` / `cover-4x5.jpg` / `cover-16x9.jpg` | covers | | Cover/thumbnail on every platform that allows it |
+| `demo/output/social/cover-16x9.jpg` | 1280x720 thumbnail | | **YouTube** thumbnail (full demo), Facebook Page video, X |
+| `demo/output/social/cover-16x9-b.jpg` | 1280x720 thumbnail, variant B | | YouTube **Test & Compare** (A/B) against `cover-16x9.jpg` |
+| `demo/output/social/cover-16x9-1920.jpg` | 1920x1080 thumbnail | | LinkedIn landscape video, website, email, presentations |
+| `demo/output/social/cover-4x5.jpg` | 1080x1350 cover | | Instagram feed, LinkedIn (4:5 video), Threads, Facebook feed |
+| `demo/output/social/cover-9x16.jpg` | 1080x1920 cover | | TikTok, Instagram Reels, YouTube Shorts, Facebook Reels, Pinterest, Stories |
 | `demo/output/captions.srt` | subtitles | | YouTube, Facebook and LinkedIn subtitle upload for the **3:47 full demo** only |
 
 ### Accounts in this kit
@@ -62,6 +66,31 @@ or a link shortener such as Bitly.
 - **Website / link in bio:** the platform's tracking link above (Instagram, TikTok and Threads only allow clickable links in the bio).
 - **Profile picture:** the AI Scripto icon, consistent on every platform.
 - **Contact:** Support@aiscripto.com in the contact or about section.
+
+### Thumbnails / covers: what goes where
+
+All covers use the same design: AI Scripto logo, a **LIVE DEMO** badge, the headline
+**"NEVER MISS A LEAD AGAIN"** (variant B: **"STOP LOSING CUSTOMERS TO VOICEMAIL"**), the real dashboard,
+the chat → "Lead captured" cards and a 24/7 badge. Logo, headline and visuals sit inside the centre
+3:4 area that profile grids crop to, so they stay visible on the grid too.
+
+| Platform | Upload this cover | How |
+|---|---|---|
+| YouTube full demo | `cover-16x9.jpg` (+ `cover-16x9-b.jpg` for A/B) | Details → Thumbnail → Upload; or "Test & Compare" with both |
+| YouTube Short | `cover-9x16.jpg` | Mobile app → edit Short → Thumbnail (or pick the hook frame if upload is not offered) |
+| TikTok | `cover-9x16.jpg` | Edit cover → **Upload from Photos** (if not offered, pick the hook frame at 0-2 s) |
+| Instagram Reel | `cover-9x16.jpg` | Edit cover → Add from camera roll → check the grid crop |
+| Facebook Reel / Page video | `cover-9x16.jpg` / `cover-16x9.jpg` | Edit cover → Upload image / Thumbnail → Upload |
+| LinkedIn | `cover-4x5.jpg` (4:5 video) or `cover-16x9-1920.jpg` | Video settings → Thumbnail → Upload |
+| X | `cover-16x9.jpg` | X does not take custom video covers on every account; it shows the first frame (the hook) otherwise |
+| Pinterest | `cover-9x16.jpg` | Create Pin → Cover → upload / choose frame |
+| Threads | none | Threads uses the first frame (the hook) |
+
+Rebuild the covers after design changes:
+
+```bash
+cd demo/remotion && for t in thumb-16x9 thumb-16x9-b thumb-4x5 thumb-9x16; do npx remotion still src/index.ts $t ../output/thumbnails/$t.png; done
+```
 
 ---
 

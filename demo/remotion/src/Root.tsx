@@ -3,6 +3,7 @@ import { getVideoMetadata } from '@remotion/media-utils'
 import { SCENES, type SceneId } from '../../scenes'
 import { CtaCard, IntroCard, ProblemCard, SolutionCard } from './Cards'
 import { Captioned } from './Captioned'
+import { Thumb16x9, Thumb16x9B, Thumb4x5, Thumb9x16 } from './Thumbnails'
 import { SocialCta, SocialHook, SocialProblem, SocialSolution } from './SocialCards'
 import { FORMATS, SOCIAL_SCENES, segmentSeconds, type SocialFormat } from '../../social/script'
 
@@ -63,6 +64,11 @@ export function Root() {
             calculateMetadata={socialLength(card)} />
         ))
       )}
+      {/* Thumbnails / covers (render with `remotion still`). */}
+      <Composition id="thumb-16x9" component={Thumb16x9} width={1280} height={720} fps={FPS} durationInFrames={1} defaultProps={{}} />
+      <Composition id="thumb-16x9-b" component={Thumb16x9B} width={1280} height={720} fps={FPS} durationInFrames={1} defaultProps={{}} />
+      <Composition id="thumb-4x5" component={Thumb4x5} width={1080} height={1350} fps={FPS} durationInFrames={1} defaultProps={{}} />
+      <Composition id="thumb-9x16" component={Thumb9x16} width={1080} height={1920} fps={FPS} durationInFrames={1} defaultProps={{}} />
       <Composition id="captioned" component={Captioned} durationInFrames={60 * FPS} fps={FPS} width={1920} height={1080}
         defaultProps={{ src: 'final-demo.mp4', timelineFile: 'timeline.json', offsetSeconds: 0 }}
         calculateMetadata={async ({ props }) => {

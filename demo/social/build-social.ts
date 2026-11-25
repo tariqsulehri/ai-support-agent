@@ -3,7 +3,7 @@
  *   output/social/aiscripto-demo-9x16.mp4   TikTok, Instagram Reels/Stories, YouTube Shorts, Facebook Reels, Snapchat
  *   output/social/aiscripto-demo-4x5.mp4    Instagram, Facebook and LinkedIn feeds
  *   output/social/aiscripto-demo-16x9.mp4   YouTube, LinkedIn, Facebook, X, website
- * plus a cover image per format and captions.srt.
+ * plus a hook frame per format (frame-*.jpg).
  *
  *   npm run demo:social
  *
@@ -206,8 +206,9 @@ function build(fmt: SocialFormat): void {
   const final = path.join(OUT, `aiscripto-demo-${fmt}.mp4`)
   ff(['-i', joined, ...(hasMusic ? ['-stream_loop', '-1', '-i', music!] : []), '-filter_complex', `${video};${audio}`,
     '-map', '[v]', '-map', '[a]', '-t', clock.toFixed(2), ...V, ...A, '-movflags', '+faststart', final])
-  // Cover image: the hook card at its strongest frame.
-  ff(['-ss', '1.6', '-i', final, '-frames:v', '1', path.join(OUT, `cover-${fmt}.jpg`)])
+  // A plain video frame (the hook). The designed covers (cover-*.jpg) come from the Remotion
+  // thumbnails (see SOCIAL-MEDIA-KIT.md) and are never overwritten here.
+  ff(['-ss', '1.6', '-i', final, '-frames:v', '1', path.join(OUT, `frame-${fmt}.jpg`)])
   console.info(`[demo:social] ${path.relative(process.cwd(), final)} (${duration(final).toFixed(1)}s, ${FORMATS[fmt].width}x${FORMATS[fmt].height})`)
 }
 
