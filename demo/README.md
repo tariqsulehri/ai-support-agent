@@ -33,7 +33,8 @@ demo/
 
 `demo/social/` builds a short, energetic version in **9:16, 4:5 and 16:9** from the same recording,
 with punchier narration, an original 124 BPM track (`make-music-energetic.sh`) and burned-in captions.
-See [`social/POSTING-GUIDE.md`](social/POSTING-GUIDE.md) for which file goes on which platform,
+See [`social/SOCIAL-MEDIA-KIT.md`](social/SOCIAL-MEDIA-KIT.md) for ready-to-post copy per account and
+[`social/POSTING-GUIDE.md`](social/POSTING-GUIDE.md) for which file goes on which platform,
 captions, hashtags and the rebuild commands (`npm run demo:social`).
 
 ## 1. One-time setup

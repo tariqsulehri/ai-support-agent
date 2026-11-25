@@ -1,5 +1,8 @@
 # AI Scripto social video: posting guide
 
+> **Ready-to-post copy for every AI Scripto account** (titles, descriptions, SEO keywords, hashtags,
+> tracking links, step-by-step uploads and a launch schedule) is in [SOCIAL-MEDIA-KIT.md](SOCIAL-MEDIA-KIT.md).
+
 Three exports of the same ~70-second video (energetic voiceover, original royalty-free
 music, burned-in captions so it works with the sound off):
 
