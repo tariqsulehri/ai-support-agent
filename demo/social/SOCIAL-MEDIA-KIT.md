@@ -5,6 +5,8 @@ Everything needed to publish the demo on every AI Scripto account. For each plat
 which file, title, description, hashtags, SEO keywords, tracking link, upload steps,
 settings, and what to do after posting. Copy, paste and post.
 
+After launch, follow [GROWTH-PLAN.md](GROWTH-PLAN.md) to grow followers, views and demo bookings.
+
 > **Character limits and features change.** Everything here matched each platform's rules at
 > the time of writing; if an upload screen shows a different limit, trust the app.
 
