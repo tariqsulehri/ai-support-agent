@@ -3,6 +3,7 @@
 import { memo, useActionState, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useFormStatus } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useNavigationPending } from './_components/nav-link'
 import Link from 'next/link'
 import { formatLabel } from '@/lib/admin/forms'
 import type { PaginationMeta } from '@/lib/dashboard/types'
@@ -273,6 +274,7 @@ export function FilterBar({ exportHref }: { exportHref: string }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
+  useNavigationPending(isPending)
   const currentQ = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(currentQ)
 

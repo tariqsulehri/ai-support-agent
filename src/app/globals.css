@@ -194,3 +194,29 @@ html, body {
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(255,255,255,.85), rgba(255,255,255,.2));
 }
+
+/* ── Dashboard navigation feedback ───────────────────────────────────────────
+   Set by useNavigationPending (app/dashboard/_components/nav-link.tsx) while a tab
+   or filter change is loading: a progress bar on top, and the stale page dims. */
+html[data-nav-pending] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 100;
+  background: linear-gradient(90deg, transparent, #0052ff 35%, #38bdf8 65%, transparent);
+  background-size: 200% 100%;
+  animation: nav-progress 1s linear infinite;
+}
+html[data-nav-pending] #dashboard-main {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 150ms ease 120ms; /* delay: fast loads never flash */
+}
+@keyframes nav-progress {
+  from { background-position: 100% 0; }
+  to   { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav-pending] body::before { animation: none; background: #0052ff; }
+}
