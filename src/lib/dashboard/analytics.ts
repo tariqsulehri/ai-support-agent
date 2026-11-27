@@ -73,6 +73,7 @@ function emptyAnalytics(configured: boolean): DashboardAnalytics {
     generatedAt: new Date().toISOString(),
     totalCalls: 0,
     filteredCalls: 0,
+    hiddenAnonymous: 0,
     pagination: emptyPagination(),
     callsWithLead: 0,
     hotLeads: 0,
@@ -278,8 +279,18 @@ async function fetchSelected(
   })
 }
 
+/**
+ * Facet buckets → chart items. Missing values take the fallback label, so a null
+ * bucket and an explicit one (e.g. null + 'neutral' sentiment) are merged into a
+ * single item instead of rendering two rows with the same key and label.
+ */
 function buckets(items: FacetBucket[] | undefined, fallback: string): CountItem[] {
-  return (items ?? []).map((item) => ({ label: item._id || fallback, count: item.count }))
+  const merged = new Map<string, number>()
+  for (const item of items ?? []) {
+    const label = item._id || fallback
+    merged.set(label, (merged.get(label) ?? 0) + item.count)
+  }
+  return [...merged].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count)
 }
 
 const monthFormatter = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' })
@@ -322,13 +333,17 @@ export async function getDashboardAnalytics(
   const baseQuery = buildRlsQuery({}, scope, store.tenantId)
   const filtered = hasActiveFilters(rawFilters)
   const skip = (filters.page - 1) * filters.limit
+  // The list may be narrowed to visitors who left contact details; KPIs never are.
+  const listQuery: Document = options.listLeadsOnly && sections.list ? { ...filterQuery, hasLead: true } : filterQuery
+  const listNarrowed = listQuery !== filterQuery
 
   try {
-    const [totalCalls, filteredCount, pageDocs, facet, queueDocs, followUpCounts, selectedDoc] = await Promise.all([
+    const [totalCalls, filteredCount, listCount, pageDocs, facet, queueDocs, followUpCounts, selectedDoc] = await Promise.all([
       countTotal(col, scope, store.tenantId),
       // Skip the second count when no filters are applied: filtered == total.
       filtered ? col.countDocuments(filterQuery) : null,
-      sections.list ? fetchPage(col, filterQuery, sortSpec(filters.sort), skip, filters.limit) : [],
+      listNarrowed ? col.countDocuments(listQuery) : null,
+      sections.list ? fetchPage(col, listQuery, sortSpec(filters.sort), skip, filters.limit) : [],
       settle('aggregates', sections.aggregates ? fetchAggregates(col, filterQuery) : null, null),
       settle('follow-up queue', sections.followUpQueue ? fetchFollowUpQueue(col, baseQuery) : null, [] as RawRecord[]),
       settle('follow-up counts', sections.followUps ? fetchFollowUpCounts(col, baseQuery) : null, { open: 0, overdue: 0 }),
@@ -344,12 +359,13 @@ export async function getDashboardAnalytics(
         ? toDashboardCall(selectedDoc)
         : null) ?? recentCalls[0] ?? null
 
-    const totalPages = Math.max(1, Math.ceil(filteredCalls / filters.limit))
+    const listedCalls = listCount ?? filteredCalls
+    const totalPages = Math.max(1, Math.ceil(listedCalls / filters.limit))
     const pagination: PaginationMeta = {
       page: filters.page,
       limit: filters.limit,
       totalRecords: totalCalls,
-      filteredRecords: filteredCalls,
+      filteredRecords: listedCalls,
       totalPages,
       hasPrevPage: filters.page > 1,
       hasNextPage: filters.page < totalPages,
@@ -376,6 +392,7 @@ export async function getDashboardAnalytics(
       generatedAt: new Date().toISOString(),
       totalCalls,
       filteredCalls,
+      hiddenAnonymous: Math.max(0, filteredCalls - listedCalls),
       pagination,
       callsWithLead: signals.callsWithLead,
       hotLeads: signals.hotLeads,

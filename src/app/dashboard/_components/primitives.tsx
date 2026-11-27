@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { GradientStatTile, type GradientTone } from '@/components/admin/gradient-tile'
+import { HelpTip, type HelpInput } from '@/components/admin/help-tip'
 import { cardHeaderBand } from '@/components/admin/surface'
 import { Icon, type IconName } from './icons'
 import { card, cx, sectionTitle } from './ui'
@@ -80,27 +81,9 @@ export function EmptyState({ title, description, action }: { title: string; desc
   )
 }
 
-/** CSS-only tooltip, reachable by keyboard (focus) as well as hover. */
-export function InfoTip({ label, text }: { label: string; text: string }) {
-  return (
-    <span className="group/tip relative inline-flex shrink-0">
-      <button
-        type="button"
-        className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052ff]/40"
-        aria-label={`About ${label}: ${text}`}
-      >
-        <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 100-2 1 1 0 000 2zm.75 3.5a.75.75 0 00-1.5 0v3a.75.75 0 001.5 0v-3z" clipRule="evenodd" />
-        </svg>
-      </button>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute right-0 top-full z-30 mt-1 hidden w-52 rounded-lg bg-slate-900 p-2.5 text-xs font-medium leading-relaxed text-white shadow-xl group-focus-within/tip:block group-hover/tip:block"
-      >
-        {text}
-      </span>
-    </span>
-  )
+/** Help popover for white surfaces; see HelpTip for behaviour. */
+export function InfoTip({ label, text, align }: { label: string; text: HelpInput; align?: 'left' | 'right' }) {
+  return <HelpTip label={label} help={text} align={align} />
 }
 
 type StatTone = 'blue' | 'emerald' | 'amber' | 'rose' | 'purple'
@@ -133,7 +116,7 @@ export function StatCard({
   detail: string
   tone?: StatTone
   icon?: IconName
-  tooltip?: string
+  tooltip?: HelpInput
   progress?: number
 }) {
   return (

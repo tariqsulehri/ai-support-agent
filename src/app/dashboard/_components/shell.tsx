@@ -14,20 +14,10 @@ export type NavItem = {
   icon: IconName
 }
 
-const SIDEBAR_LABELS: Partial<Record<DashboardTabId, string>> = {
-  overview: 'Overview',
-  communications: 'Call transcripts',
-  leads: 'Lead pipeline',
-  ai: 'AI insights',
-  capabilities: 'Capabilities',
-  tenants: 'Tenants',
-  configuration: 'Agent setup',
-}
-
 export function buildNavItems(tabs: ReadonlyArray<TabDefinition>, hrefFor: (tab: DashboardTabId) => string): NavItem[] {
   return tabs.map((tab) => ({
     id: tab.id,
-    label: SIDEBAR_LABELS[tab.id] ?? tab.label,
+    label: tab.label,
     href: hrefFor(tab.id),
     icon: tab.id as IconName,
   }))

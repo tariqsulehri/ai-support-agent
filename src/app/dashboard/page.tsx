@@ -3,7 +3,7 @@ import { getDashboardAnalytics } from '@/lib/dashboard/analytics'
 import type { DashboardFilters, DashboardSections } from '@/lib/dashboard/types'
 import { canMutateDashboard, dashboardScopeForSession, getVerifiedSession } from '@/lib/auth/session'
 import { getManagedTenantDetail, listManagedTenants } from '@/lib/tenants/management'
-import { FilterBar, WelcomeSummary } from './components'
+import { FilterBar, NeedsAttention } from './components'
 import { baseTabs, platformTenantTab, tenantConfigurationTab, type DashboardTabId, type TabDefinition } from './constants'
 import {
   AiTab,
@@ -17,14 +17,19 @@ import {
 import { DashboardShell, buildNavItems } from './_components/shell'
 import { Icon } from './_components/icons'
 import { LocalTime } from './client-controls'
+import { PageGuide } from './_components/page-guide'
+import { PAGE_GUIDES } from './help'
 import { CARD_SHADOW } from '@/components/admin/surface'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-type SearchParams = DashboardFilters & { tab?: string }
+type SearchParams = DashboardFilters & { tab?: string; contact?: string }
 
 const FILTER_KEYS = ['q', 'status', 'quality', 'urgency', 'range', 'sort', 'limit'] as const
+
+/** Lead pipeline lists only visitors who left contact details unless ?contact=all. */
+const SHOW_ALL_CONTACTS = 'all'
 
 /**
  * Data each tab actually renders. Tabs that do not show conversation data skip the
@@ -87,8 +92,13 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   }
 
   // Only fetch tenant data for the tab that renders it.
+  const showAnonymous = params.contact === SHOW_ALL_CONTACTS
   const [analytics, tenantDetail, platformTenants] = await Promise.all([
-    getDashboardAnalytics(filters, { scope: dashboardScopeForSession(session), sections: TAB_SECTIONS[activeTab] }),
+    getDashboardAnalytics(filters, {
+      scope: dashboardScopeForSession(session),
+      sections: TAB_SECTIONS[activeTab],
+      listLeadsOnly: activeTab === 'leads' && !showAnonymous,
+    }),
     activeTab === 'configuration' && session.tenantId ? getManagedTenantDetail(session.tenantId) : null,
     activeTab === 'tenants' && isPlatform ? listManagedTenants() : [],
   ])
@@ -96,7 +106,18 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const setupHref = isPlatform ? '/admin/tenants' : session.tenantId ? `/admin/tenants/${session.tenantId}` : '/dashboard?tab=configuration'
   const nav = buildNavItems(tabs, (tab) => hrefWith('/dashboard', tab === 'overview' ? null : tab, filters))
   const showFilters = TABS_WITH_FILTERS.has(activeTab)
-  const firstName = session.name?.trim().split(/\s+/)[0] || 'there'
+  const guide = PAGE_GUIDES[activeTab]
+  const leadsHref = hrefWith('/dashboard', 'leads', filters)
+  const contactToggleHref = showAnonymous ? leadsHref : `${leadsHref}${leadsHref.includes('?') ? '&' : '?'}contact=${SHOW_ALL_CONTACTS}`
+  // Selecting a lead keeps everything that shaped the list: filters, toggle and page.
+  const selectLeadHref = (id: string) => {
+    const extra = new URLSearchParams()
+    if (showAnonymous) extra.set('contact', SHOW_ALL_CONTACTS)
+    const page = Number(filters.page)
+    if (Number.isInteger(page) && page > 1) extra.set('page', String(page))
+    extra.set('selectedId', id)
+    return `${leadsHref}${leadsHref.includes('?') ? '&' : '?'}${extra.toString()}`
+  }
 
   return (
     <DashboardShell
@@ -127,28 +148,31 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
                 <Icon name={activeTab} className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                {activeTab === 'overview' && (
-                  <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Welcome back, {firstName}</p>
-                )}
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 id="dashboard-title" className="text-lg font-bold tracking-tight sm:text-xl">{activeTabDef.label}</h1>
-                  <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold ring-1 ring-white/30">{activeTabDef.badgeText}</span>
-                </div>
-                <p className="text-xs text-white/85">{activeTabDef.description}</p>
+                <h1 id="dashboard-title" className="text-lg font-bold tracking-tight sm:text-xl">{activeTabDef.label}</h1>
+                <p className="max-w-3xl text-xs leading-relaxed text-white/90">{activeTabDef.description}</p>
               </div>
             </div>
             {showFilters && analytics.configured && (
               <p className="w-fit shrink-0 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 ring-1 ring-white/20">
                 <span className="font-semibold tabular-nums text-white">{analytics.filteredCalls.toLocaleString()}</span> of{' '}
-                <span className="tabular-nums">{analytics.totalCalls.toLocaleString()}</span> conversations · Updated{' '}
+                <span className="tabular-nums">{analytics.totalCalls.toLocaleString()}</span> conversations in view · Updated{' '}
                 <LocalTime iso={analytics.generatedAt} />
               </p>
             )}
           </div>
 
+          {guide && <PageGuide page={activeTab} steps={guide} />}
+
           {activeTab === 'overview' && analytics.configured && (
-            <div className="mt-4 border-t border-white/15 pt-4">
-              <WelcomeSummary analytics={analytics} />
+            <div className="mt-3.5">
+              <NeedsAttention
+                analytics={analytics}
+                hrefs={{
+                  hotLeads: hrefWith('/dashboard', 'leads', { ...filters, quality: 'hot' }),
+                  followUps: hrefWith('/dashboard', 'ai', filters),
+                  conversations: hrefWith('/dashboard', 'communications', filters),
+                }}
+              />
             </div>
           )}
         </div>
@@ -165,7 +189,16 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
         {activeTab === 'communications' && (
           <CommunicationsTab calls={analytics.recentCalls} pagination={analytics.pagination} canEdit={canEdit} />
         )}
-        {activeTab === 'leads' && <LeadsTab analytics={analytics} canEdit={canEdit} />}
+        {activeTab === 'leads' && (
+          <LeadsTab
+            analytics={analytics}
+            canEdit={canEdit}
+            leadPicked={Boolean(filters.selectedId)}
+            showAnonymous={showAnonymous}
+            contactToggleHref={contactToggleHref}
+            selectLeadHref={selectLeadHref}
+          />
+        )}
         {activeTab === 'ai' && <AiTab analytics={analytics} canEdit={canEdit} />}
         {activeTab === 'capabilities' && <CapabilitiesTab />}
         {activeTab === 'tenants' && isPlatform && <PlatformTenantsTab tenants={platformTenants} />}

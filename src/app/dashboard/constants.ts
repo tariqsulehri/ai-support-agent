@@ -7,66 +7,55 @@ export type CountItem = {
   count: number
 }
 
+/**
+ * One name per page: the sidebar label and the page title are the same string, so
+ * the place you clicked is the place you land.
+ */
 export interface TabDefinition {
   id: DashboardTabId
   label: string
-  num: number
+  /** One sentence under the title: what this page is for, in the user's words. */
   description: string
-  badgeText: string
 }
 
 export const baseTabs: TabDefinition[] = [
   {
     id: 'overview',
     label: 'Overview',
-    num: 1,
-    description: 'Executive summary of voice-agent conversations, lead readiness, and volume metrics.',
-    badgeText: 'Metrics',
+    description: 'How your voice agent is performing: conversations, leads and what needs your attention.',
   },
   {
     id: 'communications',
-    label: 'Communications',
-    num: 2,
-    description: 'Recorded conversations with transcripts, summaries, and sentiment signals.',
-    badgeText: 'Call Intelligence',
+    label: 'Conversations',
+    description: 'Every chat your agent had, with the AI summary, key points and full transcript.',
   },
   {
     id: 'leads',
-    label: 'Lead Status',
-    num: 3,
-    description: 'Captured prospect pipelines, urgency scoring, and follow-up commitments.',
-    badgeText: 'Pipeline Operations',
+    label: 'Lead pipeline',
+    description: 'Visitors who left contact details. Set each lead’s status, owner and next follow-up.',
   },
   {
     id: 'ai',
-    label: 'AI Assisted',
-    num: 4,
-    description: 'Recommendations, risk signals, and the priority follow-up queue derived from your data.',
-    badgeText: 'Automation Layer',
+    label: 'AI insights',
+    description: 'Suggestions and warnings based on your conversations, plus the leads to contact next.',
   },
   {
     id: 'capabilities',
     label: 'Capabilities',
-    num: 5,
-    description: 'What the voice agent and dashboard can do, and the technology behind them.',
-    badgeText: 'Platform Core',
+    description: 'What the voice agent and this dashboard can do, and the technology behind them.',
   },
 ]
 
 export const tenantConfigurationTab: TabDefinition = {
   id: 'configuration',
-  label: 'Configuration',
-  num: 6,
-  description: 'Tenant profile, OpenAI API keys, MongoDB URL, and website embed snippets.',
-  badgeText: 'Tenant Settings',
+  label: 'Agent setup',
+  description: 'Your company profile, API keys, database connection and the code to put the agent on your website.',
 }
 
 export const platformTenantTab: TabDefinition = {
   id: 'tenants',
   label: 'Tenants',
-  num: 6,
-  description: 'Global tenant management, subscription tiers, and domain whitelist governance.',
-  badgeText: 'Platform Control',
+  description: 'All customer accounts: their status, subscription and agent setup.',
 }
 
 export const statusOptions: LeadStatus[] = ['new', 'reviewing', 'qualified', 'proposal', 'won', 'lost']

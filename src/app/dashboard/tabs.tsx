@@ -1,9 +1,9 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { formatLabel } from '@/lib/admin/forms'
 import type { DashboardAnalytics, DashboardCall, PaginationMeta } from '@/lib/dashboard/types'
 import type { ManagedTenantDetail, ManagedTenantSummary } from '@/lib/tenants/management'
 import { GlossyBarChart, GlossyDonutChart, MonthlyCallVolumeChart } from '@/components/admin/3d-charts'
-import { DashboardSplitAnalytics } from '@/components/admin/dashboard-split-analytics'
 import { capabilityCards, featureCards, softClasses, technologyGroups } from './constants'
 import {
   Badge,
@@ -11,7 +11,10 @@ import {
   Distribution,
   DonutChart,
   EmptyState,
+  InfoTip,
   LeadDetailPanel,
+  LeadQueueList,
+  MetricStrip,
   PaginationControls,
   Panel,
   PanelHeader,
@@ -19,11 +22,33 @@ import {
   StatCard,
   percent,
 } from './components'
+import { ConversationsTable } from './_components/conversations-table'
 import { Icon } from './_components/icons'
-import { btnPrimary, btnSecondary, sectionTitle } from './_components/ui'
+import { CHART_HELP, METRIC_HELP } from './help'
+import { btnPrimary, btnSecondary } from './_components/ui'
 
 function plural(n: number, word: string) {
   return `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
+}
+
+function SectionBand({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string
+  subtitle?: string
+  children: ReactNode
+}) {
+  return (
+    <section className="space-y-2.5" aria-label={title}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/70 px-0.5 pb-1.5">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">{title}</h2>
+        {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+      </div>
+      {children}
+    </section>
+  )
 }
 
 /* ───────────────────────── Overview ───────────────────────── */
@@ -43,233 +68,239 @@ export function OverviewTab({ analytics }: { analytics: DashboardAnalytics }) {
   }
 
   return (
-    <div className="space-y-3.5">
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <StatCard
-          icon="communications"
-          label="Conversations"
-          value={n.toLocaleString()}
-          context={n !== analytics.totalCalls ? `of ${analytics.totalCalls.toLocaleString()}` : undefined}
-          detail="matching the current filters"
-          tooltip="Voice and chat conversations recorded by the agent."
-        />
-        <StatCard
-          tone="emerald"
-          icon="user"
-          label="Lead capture"
-          value={`${percent(analytics.callsWithLead, n)}%`}
-          context={plural(analytics.callsWithLead, 'lead')}
-          detail="conversations with contact details"
-          progress={percent(analytics.callsWithLead, n)}
-          tooltip="Share of conversations where the visitor left a name, email, phone, company or purpose."
-        />
-        <StatCard
-          tone="amber"
-          icon="ready"
-          label="Hot leads"
-          value={`${percent(analytics.hotLeads, n)}%`}
-          context={`${analytics.hotLeads.toLocaleString()} hot`}
-          detail="classified as strong purchase intent"
-          progress={percent(analytics.hotLeads, n)}
-          tooltip="Conversations the AI classified as hot leads."
-        />
-        <StatCard
-          icon="communications"
-          label="Avg. depth"
-          value={analytics.averageMessages}
-          context="messages"
-          detail="per conversation"
-          tooltip="Average number of visitor and agent messages per conversation."
-        />
-        <StatCard
-          tone="purple"
-          icon="overview"
-          label="Readiness score"
-          value={`${analytics.conversionReadiness}%`}
-          detail="weighted capture, intent & pipeline"
-          progress={analytics.conversionReadiness}
-          tooltip="(2 × hot leads + pipeline + captured leads) ÷ (4 × conversations)."
-        />
-      </div>
+    <div className="space-y-5">
+      {/* Band 1: Executive Summary KPIs */}
+      <SectionBand title="Key results" subtitle="For the date range and filters above">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            icon="communications"
+            label="Conversations"
+            value={n.toLocaleString()}
+            context={n !== analytics.totalCalls ? `of ${analytics.totalCalls.toLocaleString()} all time` : undefined}
+            detail="chats with website visitors"
+            tooltip={METRIC_HELP.conversations}
+          />
+          <StatCard
+            tone="emerald"
+            icon="user"
+            label="Leads captured"
+            value={analytics.callsWithLead.toLocaleString()}
+            context={`${percent(analytics.callsWithLead, n)}% of conversations`}
+            detail="visitors who left contact details"
+            progress={percent(analytics.callsWithLead, n)}
+            tooltip={METRIC_HELP.leadsCaptured}
+          />
+          <StatCard
+            tone="amber"
+            icon="ready"
+            label="Hot leads"
+            value={analytics.hotLeads.toLocaleString()}
+            context={`${percent(analytics.hotLeads, n)}% of conversations`}
+            detail="ready to buy, contact these first"
+            progress={percent(analytics.hotLeads, n)}
+            tooltip={METRIC_HELP.hotLeads}
+          />
+          <StatCard
+            tone="purple"
+            icon="check"
+            label="In pipeline"
+            value={analytics.qualifiedPipeline.toLocaleString()}
+            context={`${percent(analytics.qualifiedPipeline, n)}% of conversations`}
+            detail="qualified, proposal or won"
+            progress={percent(analytics.qualifiedPipeline, n)}
+            tooltip={METRIC_HELP.pipeline}
+          />
+        </div>
+      </SectionBand>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <StatCard
-          tone="emerald"
-          icon="check"
-          label="Pipeline"
-          value={analytics.qualifiedPipeline.toLocaleString()}
-          context={`${percent(analytics.qualifiedPipeline, n)}%`}
-          detail="qualified, proposal or won"
-          progress={percent(analytics.qualifiedPipeline, n)}
+      {/* Band 2: Operational Health & Engagement */}
+      <SectionBand title="More metrics" subtitle="Readiness, tone, summary emails and follow-ups">
+        <MetricStrip
+          title="Operational metrics"
+          metrics={[
+            { label: 'Readiness score', value: `${analytics.conversionReadiness}%`, context: 'sales-ready', help: METRIC_HELP.readiness },
+            { label: 'Avg. messages', value: String(analytics.averageMessages), context: 'per conversation', help: METRIC_HELP.averageMessages },
+            { label: 'Positive tone', value: `${percent(positive, n)}%`, context: plural(positive, 'conversation'), help: METRIC_HELP.positiveSentiment },
+            {
+              label: 'Summary emails',
+              value: analytics.emailSent.toLocaleString(),
+              context: analytics.emailFailures ? `${analytics.emailFailures.toLocaleString()} failed` : 'sent',
+              help: METRIC_HELP.summaryEmails,
+            },
+            {
+              label: 'Overdue follow-ups',
+              value: analytics.overdueFollowUps.toLocaleString(),
+              context: `of ${analytics.openFollowUps.toLocaleString()} scheduled`,
+              help: METRIC_HELP.overdueFollowUps,
+            },
+            {
+              label: 'Top service',
+              value: topService ? topService.count.toLocaleString() : '—',
+              context: topService ? formatLabel(topService.label) : 'none detected yet',
+              help: METRIC_HELP.topService,
+            },
+          ]}
         />
-        <StatCard
-          icon="mail"
-          label="Summary emails"
-          value={analytics.emailSent.toLocaleString()}
-          context={analytics.emailFailures ? `${analytics.emailFailures} failed` : undefined}
-          detail="call recaps delivered to the team"
-          tone={analytics.emailFailures ? 'rose' : 'blue'}
-        />
-        <StatCard
-          tone="rose"
-          icon="clock"
-          label="Overdue follow-ups"
-          value={analytics.overdueFollowUps.toLocaleString()}
-          context={`of ${analytics.openFollowUps.toLocaleString()} open`}
-          detail="past their scheduled date"
-          tooltip="Open (not won/lost) records whose follow-up date has passed. Not affected by filters."
-        />
-        <StatCard
-          tone="amber"
-          icon="sentiment"
-          label="Positive sentiment"
-          value={`${percent(positive, n)}%`}
-          context={`${positive.toLocaleString()} conversations`}
-          detail="visitor tone rated positive"
-          progress={percent(positive, n)}
-        />
-        <StatCard
-          icon="capabilities"
-          label="Top service"
-          value={topService ? topService.count.toLocaleString() : '—'}
-          detail={topService ? formatLabel(topService.label) : 'No services detected yet'}
-          tooltip="Most requested service in the selected period."
-        />
-      </div>
+      </SectionBand>
 
-      <DashboardSplitAnalytics
-        totalCalls={n}
-        hotLeads={analytics.hotLeads}
-        qualifiedPipeline={analytics.qualifiedPipeline}
-        statusCounts={analytics.statusCounts}
-        leadQualityCounts={analytics.leadQualityCounts}
-        serviceCounts={analytics.serviceCounts}
-        intentCounts={analytics.intentCounts}
-      />
+      {/* Band 3: Volume & Stage Funnel */}
+      <SectionBand title="Trends and pipeline" subtitle="Conversations per month and where leads are in the sales process">
+        <div className="grid gap-3 xl:grid-cols-[1.3fr_1fr]">
+          <MonthlyCallVolumeChart
+            title="Conversations by month"
+            infoTooltip={CHART_HELP.monthlyVolume}
+            items={analytics.monthlyCallVolume.map((item) => ({ label: item.label, value: item.count, color: '#0052ff' }))}
+          />
+          <PipelineFunnel items={analytics.statusCounts} total={n} help={CHART_HELP.pipelineFunnel} />
+        </div>
+      </SectionBand>
 
-      <div className="grid gap-3 xl:grid-cols-[1.3fr_1fr]">
-        <MonthlyCallVolumeChart
-          items={analytics.monthlyCallVolume.map((item) => ({ label: item.label, value: item.count, color: '#0052ff' }))}
-        />
-        <DonutChart
-          title="Lead Quality Mix"
-          subtitle="AI lead qualification distribution"
-          items={analytics.leadQualityCounts}
-          total={n}
-          unit="conversations"
-          infoTooltip="Conversations grouped by the AI's lead quality classification."
-        />
-      </div>
-
-      <div className="grid gap-3 xl:grid-cols-2">
-        <Distribution title="Conversation Intent" subtitle="Why visitors contacted the agent" items={analytics.intentCounts} total={n} />
-        <Distribution title="Sentiment" subtitle="Tone of conversations" items={analytics.sentimentCounts} total={n} />
-        <Distribution title="Service Demand" subtitle="Services mentioned by leads" items={analytics.serviceCounts} total={n} />
-        <Distribution title="Request Categories" subtitle="AI classification by request type" items={analytics.categoryCounts} total={n} />
-        <Distribution title="Lead Geography" subtitle="Top visitor countries" items={analytics.topCountries} total={n} />
-      </div>
+      {/* Band 4: Conversation Intelligence Dimensions */}
+      <SectionBand title="What visitors want" subtitle="Lead quality, intent, tone, services and location, as rated by the AI">
+        <div className="grid gap-3 xl:grid-cols-2">
+          <DonutChart
+            title="Lead quality"
+            subtitle="How strong your leads are, as rated by the AI"
+            items={analytics.leadQualityCounts}
+            total={n}
+            unit="conversations"
+            infoTooltip={CHART_HELP.leadQuality}
+          />
+          <Distribution title="Why visitors got in touch" subtitle="Conversation intent" items={analytics.intentCounts} total={n} help={CHART_HELP.intent} />
+          <Distribution title="Services requested" subtitle="Services mentioned in conversations" items={analytics.serviceCounts} total={n} help={CHART_HELP.serviceDemand} />
+          <Distribution title="Visitor tone" subtitle="Sentiment of conversations" items={analytics.sentimentCounts} total={n} help={CHART_HELP.sentiment} />
+          <Distribution title="Request type" subtitle="Category the AI assigned" items={analytics.categoryCounts} total={n} help={CHART_HELP.categories} />
+          <Distribution title="Where leads come from" subtitle="Country the visitor gave" items={analytics.topCountries} total={n} help={CHART_HELP.geography} />
+        </div>
+      </SectionBand>
     </div>
   )
 }
 
 /* ───────────────────────── Leads ───────────────────────── */
 
-export function LeadsTab({ analytics, canEdit = true }: { analytics: DashboardAnalytics; canEdit?: boolean }) {
+export function LeadsTab({
+  analytics,
+  canEdit = true,
+  leadPicked = false,
+  showAnonymous = false,
+  contactToggleHref,
+  selectLeadHref,
+}: {
+  analytics: DashboardAnalytics
+  canEdit?: boolean
+  /** True when the visitor chose a lead (?selectedId); false when the newest one is shown by default. */
+  leadPicked?: boolean
+  showAnonymous?: boolean
+  contactToggleHref: string
+  /** Builds the link that opens a lead while keeping the current filters, page and toggle. */
+  selectLeadHref: (id: string) => string
+}) {
   const n = analytics.filteredCalls
+  const hidden = analytics.hiddenAnonymous
+  const listedLeads = analytics.pagination.filteredRecords
+
+  const toggle =
+    showAnonymous || hidden > 0 ? (
+      <Link href={contactToggleHref} scroll={false} className={btnSecondary}>
+        {showAnonymous ? 'Hide anonymous chats' : `Show anonymous chats (${hidden.toLocaleString()})`}
+      </Link>
+    ) : null
+
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           tone="emerald"
           icon="user"
-          label="Captured leads"
-          value={`${percent(analytics.callsWithLead, n)}%`}
-          context={plural(analytics.callsWithLead, 'lead')}
-          detail="conversations with contact details"
+          label="Leads captured"
+          value={analytics.callsWithLead.toLocaleString()}
+          context={`${percent(analytics.callsWithLead, n)}% of conversations`}
+          detail="visitors who left contact details"
           progress={percent(analytics.callsWithLead, n)}
+          tooltip={METRIC_HELP.leadsCaptured}
         />
         <StatCard
           tone="amber"
           icon="ready"
           label="Hot leads"
           value={analytics.hotLeads.toLocaleString()}
-          detail="strong purchase intent"
+          detail="ready to buy, contact these first"
+          tooltip={METRIC_HELP.hotLeads}
         />
         <StatCard
+          tone="purple"
           icon="check"
-          label="Pipeline"
+          label="In pipeline"
           value={analytics.qualifiedPipeline.toLocaleString()}
           detail="qualified, proposal or won"
+          tooltip={METRIC_HELP.pipeline}
         />
         <StatCard
           tone="rose"
           icon="clock"
           label="Overdue follow-ups"
           value={analytics.overdueFollowUps.toLocaleString()}
-          context={`of ${analytics.openFollowUps.toLocaleString()} open`}
-          detail="past their scheduled date"
+          context={`of ${analytics.openFollowUps.toLocaleString()} scheduled`}
+          detail="past their follow-up date"
+          tooltip={METRIC_HELP.overdueFollowUps}
         />
       </div>
 
-      <LeadDetailPanel call={analytics.selectedCall} canEdit={canEdit} />
+      {/* Master–Detail CRM Workspace: compact queue on the left, sticky inspector on the right */}
+      <SectionBand
+        title={showAnonymous ? 'All conversations' : 'Leads'}
+        subtitle={
+          showAnonymous
+            ? 'Including visitors who left no contact details. Select one to work on it.'
+            : `${plural(listedLeads, 'visitor')} who left contact details. Select one to work on it.`
+        }
+      >
+        <div className="grid gap-4 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.3fr)] xl:items-start">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+              <span className="text-xs font-semibold tabular-nums text-slate-500">
+                {analytics.pagination.filteredRecords > 0
+                  ? `Page ${analytics.pagination.page} of ${analytics.pagination.totalPages}`
+                  : '0 matching records'}
+              </span>
+              {toggle}
+            </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <PipelineFunnel items={analytics.statusCounts} total={n} />
-        <Distribution title="Urgency" subtitle="Operational priority by conversation" items={analytics.urgencyCounts} total={n} />
-      </div>
+            {!showAnonymous && listedLeads === 0 && hidden > 0 ? (
+              <EmptyState
+                title="No leads with contact details yet"
+                description={`${plural(hidden, 'conversation')} in this view ended without the visitor leaving any details.`}
+                action={toggle}
+              />
+            ) : (
+              <LeadQueueList
+                calls={analytics.recentCalls}
+                selectedId={analytics.selectedCall?.id}
+                hrefFor={selectLeadHref}
+                emptyTitle={analytics.pagination.totalRecords > 0 && analytics.pagination.filteredRecords === 0 ? 'Nothing matches these filters' : 'No leads yet'}
+                emptyDescription="Try widening the filters or wait for new visitor inquiries."
+                emptyAction={
+                  analytics.pagination.totalRecords > 0 && analytics.pagination.filteredRecords === 0 ? (
+                    <Link href="/dashboard?tab=leads" className={btnPrimary}>Clear filters</Link>
+                  ) : undefined
+                }
+              />
+            )}
 
-      <RecordList
-        title="Recent lead interactions"
-        calls={analytics.recentCalls}
-        pagination={analytics.pagination}
-        canEdit={canEdit}
-        clearFiltersHref="/dashboard?tab=leads"
-      />
+            <PaginationControls pagination={analytics.pagination} />
+          </div>
+
+          <div className="xl:sticky xl:top-16">
+            <LeadDetailPanel call={analytics.selectedCall} canEdit={canEdit} autoSelected={!leadPicked} />
+          </div>
+        </div>
+      </SectionBand>
     </div>
   )
 }
 
 /* ───────────────────────── Communications ───────────────────────── */
-
-function RecordList({
-  title,
-  calls,
-  pagination,
-  canEdit,
-  clearFiltersHref,
-}: {
-  title: string
-  calls: DashboardCall[]
-  pagination?: PaginationMeta
-  canEdit: boolean
-  clearFiltersHref?: string
-}) {
-  const isFiltered = pagination && pagination.totalRecords > 0 && pagination.filteredRecords === 0
-  return (
-    <section className="space-y-3" aria-label={title}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <h3 className={sectionTitle}>{title}</h3>
-        {pagination && pagination.filteredRecords > 0 && (
-          <span className="text-xs font-medium text-slate-500 tabular-nums">
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-        )}
-      </div>
-      <CommunicationList
-        calls={calls}
-        canEdit={canEdit}
-        emptyTitle={isFiltered ? 'No rows match these filters' : 'No conversations recorded yet'}
-        emptyDescription={
-          isFiltered
-            ? 'Try widening the search query, date range, or resetting status filters.'
-            : 'Conversations will appear here once visitors start interacting with the voice agent.'
-        }
-        clearFiltersHref={isFiltered ? clearFiltersHref : undefined}
-      />
-      {pagination && <PaginationControls pagination={pagination} />}
-    </section>
-  )
-}
 
 export function CommunicationsTab({
   calls,
@@ -280,14 +311,43 @@ export function CommunicationsTab({
   pagination?: PaginationMeta
   canEdit?: boolean
 }) {
+  const isFiltered = pagination && pagination.totalRecords > 0 && pagination.filteredRecords === 0
   return (
-    <RecordList
-      title="Call transcripts & intelligence"
-      calls={calls}
-      pagination={pagination}
-      canEdit={canEdit}
-      clearFiltersHref="/dashboard?tab=communications"
-    />
+    <SectionBand
+      title="All conversations"
+      subtitle="Newest first. Select Inspect on a row to read the summary, key points and transcript."
+    >
+      <div className="space-y-3">
+        {pagination && pagination.filteredRecords > 0 && (
+          <div className="flex items-center justify-between px-0.5 text-xs text-slate-500">
+            <span>Showing {calls.length} of {pagination.filteredRecords.toLocaleString()} matching records</span>
+            <span className="font-medium tabular-nums">Page {pagination.page} of {pagination.totalPages}</span>
+          </div>
+        )}
+
+        {calls.length === 0 ? (
+          <EmptyState
+            title={isFiltered ? 'Nothing matches these filters' : 'No conversations yet'}
+            description={
+              isFiltered
+                ? 'Try a wider date range, a shorter search, or reset the status and quality filters.'
+                : 'Conversations appear here as soon as visitors start talking to your agent.'
+            }
+            action={
+              isFiltered ? (
+                <Link href="/dashboard?tab=communications" className={btnPrimary}>
+                  Clear filters
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <ConversationsTable key={pagination?.page ?? 1} calls={calls} canEdit={canEdit} />
+        )}
+
+        {pagination && <PaginationControls pagination={pagination} />}
+      </div>
+    </SectionBand>
   )
 }
 
@@ -310,35 +370,52 @@ function InsightList({ items, tone }: { items: string[]; tone: 'blue' | 'rose' }
 
 export function AiTab({ analytics, canEdit = true }: { analytics: DashboardAnalytics; canEdit?: boolean }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <Panel>
-        <PanelHeader title="Recommendations" icon="ai" description="Derived from aggregate counts for all conversations matching the filters." />
-        <div className="p-5 sm:p-6">
-          <InsightList items={analytics.aiRecommendations} tone="blue" />
-        </div>
-      </Panel>
+    <div className="space-y-5">
+      <SectionBand title="Suggestions and warnings" subtitle="Worked out from the conversations in view">
+        <div className="grid gap-3.5 xl:grid-cols-2">
+          <Panel>
+            <PanelHeader
+              title="Recommendations"
+              icon="ai"
+              description="What to do next, worked out from the conversations in view each time this page loads."
+            />
+            <div className="p-4 sm:p-5">
+              <InsightList items={analytics.aiRecommendations} tone="blue" />
+            </div>
+          </Panel>
 
-      <Panel>
-        <PanelHeader title="Risk signals" icon="warning" iconTone="rose" />
-        <div className="p-5 sm:p-6">
-          <InsightList items={analytics.riskSignals} tone="rose" />
+          <Panel>
+            <PanelHeader
+              title="Risk signals"
+              icon="warning"
+              iconTone="rose"
+              description="Things that could cost you leads: unhappy visitors, complaints, new leads untouched for over a day, and failed emails."
+            />
+            <div className="p-4 sm:p-5">
+              <InsightList items={analytics.riskSignals} tone="rose" />
+            </div>
+          </Panel>
         </div>
-      </Panel>
+      </SectionBand>
 
-      <section className="xl:col-span-2">
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 className={sectionTitle}>Follow-up queue</h2>
-          <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0052ff]">
-            {plural(analytics.followUpQueue.length, 'priority record')}
-          </span>
+      <SectionBand title="Follow-up queue" subtitle="Open leads to contact next, soonest due first">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+              Hot, high-urgency or scheduled <InfoTip label="Follow-up queue" text={CHART_HELP.followUpQueue} align="left" />
+            </span>
+            <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-semibold text-[#0052ff]">
+              {plural(analytics.followUpQueue.length, 'priority record')}
+            </span>
+          </div>
+          <CommunicationList
+            calls={analytics.followUpQueue}
+            canEdit={canEdit}
+            emptyTitle="You’re all caught up"
+            emptyDescription="No open hot leads, high-urgency conversations or scheduled follow-ups right now."
+          />
         </div>
-        <CommunicationList
-          calls={analytics.followUpQueue}
-          canEdit={canEdit}
-          emptyTitle="Follow-up queue is clear"
-          emptyDescription="No open hot leads, high-urgency conversations or scheduled follow-ups."
-        />
-      </section>
+      </SectionBand>
     </div>
   )
 }
@@ -432,53 +509,58 @@ export function PlatformTenantsTab({ tenants }: { tenants: ManagedTenantSummary[
   const missingKey = tenants.length - withKey
 
   return (
-    <div className="space-y-6">
-      <Panel>
-        <PanelHeader
-          title="Tenant control center"
-          icon="tenants"
-          description="Manage tenant accounts, review subscription state and open a tenant's configuration."
-          actions={
-            <>
-              <Link href="/admin/tenants?tab=tenants" className={btnSecondary}>Manage all tenants</Link>
-              <Link href="/admin/tenants?tab=create" className={btnPrimary}>+ Create tenant</Link>
-            </>
-          }
-        />
+    <div className="space-y-5">
+      <SectionBand title="Platform Tenant Summary" subtitle="Registered accounts and OpenAI readiness across tenants">
+        <Panel>
+          <PanelHeader
+            title="Tenant control center"
+            icon="tenants"
+            description="Open the dedicated Platform Admin console for lifecycle actions, subscriptions, and API usage telemetry."
+            actions={
+              <>
+                <Link href="/admin/tenants?tab=tenants" className={btnSecondary}>Open Tenant Console</Link>
+                <Link href="/admin/tenants?tab=create" className={btnPrimary}>+ Create tenant</Link>
+              </>
+            }
+          />
 
-        <div className="grid gap-3.5 p-5 sm:grid-cols-2 sm:p-6 md:grid-cols-4">
-          <StatCard label="Total tenants" value={tenants.length} detail="registered accounts" icon="tenants" />
-          <StatCard label="Active" value={active} detail="currently enabled" tone="emerald" icon="check" progress={percent(active, tenants.length)} />
-          <StatCard label="Disabled" value={disabled} detail="temporarily disabled" tone="amber" icon="clock" />
-          <StatCard label="Missing OpenAI key" value={missingKey} detail="need API setup" tone="rose" icon="warning" />
+          <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 md:grid-cols-4">
+            <StatCard label="Total tenants" value={tenants.length} detail="registered accounts" icon="tenants" />
+            <StatCard label="Active" value={active} detail="currently enabled" tone="emerald" icon="check" progress={percent(active, tenants.length)} />
+            <StatCard label="Disabled" value={disabled} detail="temporarily disabled" tone="amber" icon="clock" />
+            <StatCard label="Missing OpenAI key" value={missingKey} detail="need API setup" tone="rose" icon="warning" />
+          </div>
+        </Panel>
+      </SectionBand>
+
+      <SectionBand title="Status & Readiness Distribution" subtitle="Operating status and credential coverage">
+        <div className="grid gap-3.5 xl:grid-cols-2">
+          <GlossyDonutChart
+            title="Tenant Status"
+            subtitle="Accounts by operating status"
+            total={tenants.length}
+            unit="tenants"
+            items={[
+              { label: 'Active', value: active, color: '#10b981' },
+              { label: 'Disabled', value: disabled, color: '#f59e0b' },
+              { label: 'Archived', value: archived, color: '#64748b' },
+            ]}
+          />
+          <GlossyBarChart
+            title="Tenant Setup Readiness"
+            totalLabel={plural(tenants.length, 'tenant')}
+            total={tenants.length}
+            infoTooltip="Tenants with OpenAI credentials configured vs. still missing a key."
+            items={[
+              { label: 'OpenAI key configured', value: withKey, color: '#0052ff' },
+              { label: 'OpenAI key missing', value: missingKey, color: '#ea580c' },
+            ]}
+          />
         </div>
-      </Panel>
+      </SectionBand>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <GlossyDonutChart
-          title="Tenant Status"
-          subtitle="Accounts by operating status"
-          total={tenants.length}
-          unit="tenants"
-          items={[
-            { label: 'Active', value: active, color: '#10b981' },
-            { label: 'Disabled', value: disabled, color: '#f59e0b' },
-            { label: 'Archived', value: archived, color: '#64748b' },
-          ]}
-        />
-        <GlossyBarChart
-          title="Tenant Setup Readiness"
-          totalLabel={plural(tenants.length, 'tenant')}
-          total={tenants.length}
-          infoTooltip="Tenants with OpenAI credentials configured vs. still missing a key."
-          items={[
-            { label: 'OpenAI key configured', value: withKey, color: '#0052ff' },
-            { label: 'OpenAI key missing', value: missingKey, color: '#ea580c' },
-          ]}
-        />
-      </div>
-
-      <Panel>
+      <SectionBand title="Tenant Directory" subtitle="Quick lookup — click Manage to configure domains, keys, and team">
+        <Panel>
         <PanelHeader
           title="Tenant accounts"
           description="Open a tenant to configure domains, subscription, users and setup."
@@ -541,6 +623,7 @@ export function PlatformTenantsTab({ tenants }: { tenants: ManagedTenantSummary[
           </table>
         </div>
       </Panel>
+      </SectionBand>
     </div>
   )
 }

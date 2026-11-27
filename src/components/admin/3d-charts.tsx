@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type CSSProperties } from 'react'
+import { HelpTip, type HelpInput } from './help-tip'
 import { CARD_SHADOW_HOVER, cardHeaderBand, cardSurface } from './surface'
 
 export type ChartDatum = { label: string; value: number; color: string }
@@ -15,47 +16,8 @@ function toPercent(value: number, total: number): number {
   return total > 0 ? Math.max(0, (value / total) * 100) : 0
 }
 
-function ChartInfoButton({
-  title,
-  infoText,
-}: {
-  title: string
-  infoText: string
-}) {
-  const [showTooltip, setShowTooltip] = useState(false)
-  const tooltipId = useId()
-
-  return (
-    <span className="relative inline-flex">
-      <button
-        type="button"
-        aria-label={`More information about ${title}`}
-        aria-describedby={showTooltip ? tooltipId : undefined}
-        aria-expanded={showTooltip}
-        onMouseEnter={() => setShowTooltip(true)}
-        onMouseLeave={() => setShowTooltip(false)}
-        onFocus={() => setShowTooltip(true)}
-        onBlur={() => setShowTooltip(false)}
-        onClick={() => setShowTooltip(true)}
-        className="rounded-full p-1 text-slate-400 transition-colors hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0052ff]/30"
-      >
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="16" x2="12" y2="12" />
-          <line x1="12" y1="8" x2="12.01" y2="8" />
-        </svg>
-      </button>
-      {showTooltip && (
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className="absolute left-1/2 top-full z-30 mt-2 w-56 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium leading-5 text-white shadow-xl"
-        >
-          {infoText}
-        </span>
-      )}
-    </span>
-  )
+function ChartInfoButton({ title, infoText }: { title: string; infoText: HelpInput }) {
+  return <HelpTip label={title} help={infoText} />
 }
 
 function ChartViewToggle({
@@ -118,7 +80,7 @@ export function GlossyDonutChart({
   size?: number
   unit?: string
   centerValue?: string | number
-  infoTooltip?: string
+  infoTooltip?: HelpInput
   showInsight?: boolean
   insightText?: string
   className?: string
@@ -388,9 +350,11 @@ export function GlossyDonutChart({
 export function MonthlyCallVolumeChart({
   items,
   title = 'Calls by Month',
+  infoTooltip = 'Completed conversations grouped by month over the last six months. The dashed line marks the monthly average.',
 }: {
   items: ChartDatum[]
   title?: string
+  infoTooltip?: HelpInput
 }) {
   const [isTableView, setIsTableView] = useState(false)
   const total = items.reduce((sum, item) => sum + item.value, 0)
@@ -413,7 +377,7 @@ export function MonthlyCallVolumeChart({
             <h3 className="text-base font-bold tracking-tight text-slate-950">{title}</h3>
             <ChartInfoButton
               title={title}
-              infoText="Completed conversations grouped by month over the last six months. The dashed line marks the monthly average."
+              infoText={infoTooltip}
             />
           </div>
           <p className="mt-0.5 text-xs text-slate-500">Last 6 months · dashed line is the monthly average</p>
@@ -561,7 +525,7 @@ export function GlossyBarChart({
   items: ChartDatum[]
   totalLabel?: string
   total?: number
-  infoTooltip?: string
+  infoTooltip?: HelpInput
   variant?: 'standard' | 'distribution' | 'funnel'
   className?: string
 }) {

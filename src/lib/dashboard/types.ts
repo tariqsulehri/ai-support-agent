@@ -90,11 +90,18 @@ export type DashboardSections = {
 export type DashboardAnalyticsOptions = {
   scope?: DashboardAccessScope
   sections?: DashboardSections
+  /**
+   * Restrict the record list (and its pagination) to conversations where the visitor
+   * left contact details. KPIs and charts still cover every conversation shown.
+   */
+  listLeadsOnly?: boolean
 }
 
 export type DashboardAnalytics = {
   configured: boolean
   generatedAt: string
+  /** Conversations left out of the record list by `listLeadsOnly` (no contact details). */
+  hiddenAnonymous: number
   /** Every record visible to the caller, ignoring filters. */
   totalCalls: number
   /** Records matching the current filters. All KPI percentages use this as denominator. */

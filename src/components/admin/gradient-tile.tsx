@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { HelpTip, type HelpInput } from './help-tip'
 import { Icon, type IconName } from '@/app/dashboard/_components/icons'
 import { cardSurface } from './surface'
 
@@ -74,29 +75,6 @@ function ShareRing({ value, label }: { value: number; label: string }) {
   )
 }
 
-/** Keyboard- and hover-reachable info tip styled for gradient backgrounds. */
-function TileInfoTip({ label, text }: { label: string; text: string }) {
-  return (
-    <span className="group/tip relative inline-flex shrink-0">
-      <button
-        type="button"
-        aria-label={`About ${label}: ${text}`}
-        className="rounded-full p-0.5 text-white/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-      >
-        <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 100-2 1 1 0 000 2zm.75 3.5a.75.75 0 00-1.5 0v3a.75.75 0 001.5 0v-3z" clipRule="evenodd" />
-        </svg>
-      </button>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute right-0 top-full z-30 mt-1 hidden w-52 rounded-lg bg-slate-900 p-2.5 text-xs font-medium normal-case leading-relaxed tracking-normal text-white shadow-xl group-focus-within/tip:block group-hover/tip:block"
-      >
-        {text}
-      </span>
-    </span>
-  )
-}
-
 /**
  * Gradient KPI tile in a dashboard layout: icon + label header, value with
  * context on the left, share ring on the right, and a status footer.
@@ -119,8 +97,8 @@ export function GradientStatTile({
   tone?: GradientTone
   icon: IconName
   progress?: number
-  /** Explains how the metric is calculated; shown on hover/focus of an info icon. */
-  tooltip?: string
+  /** What the metric means / how it is calculated / what to do; shown in a help popover. */
+  tooltip?: HelpInput
 }) {
   const { tile, glow } = TILE_TONES[tone]
   return (
@@ -138,7 +116,7 @@ export function GradientStatTile({
           <Icon name={icon} className="h-3.5 w-3.5" />
         </span>
         <p className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-white/90">{label}</p>
-        {tooltip && <TileInfoTip label={label} text={tooltip} />}
+        {tooltip && <HelpTip label={label} help={tooltip} tone="onColor" />}
       </div>
 
       <div className="mt-2.5 flex items-end justify-between gap-3">
