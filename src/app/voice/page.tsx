@@ -1,20 +1,38 @@
+import { getVerifiedSession } from '@/lib/auth/session'
 import { isEmbedAuthEnabled, validateEmbedQuery } from '@/lib/security/embed-auth'
+import { createSignedEmbedToken } from '@/lib/security/embed-tokens'
 import { getDefaultTenant } from '@/lib/tenants/registry'
 import { VoiceAgentWidget } from '@/components/voice-agent/widget'
 import { ThemeProvider } from '@/components/voice-agent/theme-provider'
 import { embedThemeCss, googleFontHref, parseEmbedTheme } from '@/lib/theme/embed-theme'
+
+export const dynamic = 'force-dynamic'
 
 interface VoicePageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
 export default async function VoicePage({ searchParams }: VoicePageProps) {
-  const params          = (await searchParams) ?? {}
-  const requestedTenant = typeof params.tenant === 'string' ? params.tenant : undefined
-  const defaultTenant   = !requestedTenant ? await getDefaultTenant() : null
-  const tenantId        = requestedTenant ?? defaultTenant?.id ?? 'ai-scripto'
-  const token           = typeof params.token        === 'string' ? params.token        : undefined
-  const sessionToken = typeof params.session     === 'string' ? params.session      : undefined
+  const [params, session] = await Promise.all([
+    searchParams ?? Promise.resolve({} as Record<string, string | string[] | undefined>),
+    getVerifiedSession(),
+  ])
+  const requestedTenant = typeof params.tenant === 'string' ? params.tenant.trim() || undefined : undefined
+  const defaultTenant   = !requestedTenant && !session?.tenantId ? await getDefaultTenant() : null
+  const tenantId        = requestedTenant ?? session?.tenantId ?? defaultTenant?.id ?? 'ai-scripto'
+  const rawToken        = typeof params.token === 'string' ? params.token : undefined
+  const sessionToken    = typeof params.session === 'string' ? params.session : undefined
+
+  // Allow authenticated dashboard/admin users to test the voice agent for their
+  // own tenant (or any tenant when platform_admin) using a server-minted token,
+  // so API calls resolve that tenant and its configured LLM key.
+  const canTestAsLoggedInUser = Boolean(
+    session && (session.role === 'platform_admin' || session.tenantId === tenantId)
+  )
+  const token =
+    rawToken || sessionToken || !canTestAsLoggedInUser
+      ? rawToken
+      : createSignedEmbedToken(tenantId)
   const modeParam = typeof params.mode === 'string' ? params.mode : undefined
   const launcherParam = typeof params.launcher === 'string' ? params.launcher : undefined
   const marginParam = typeof params.margin === 'string' ? params.margin : undefined

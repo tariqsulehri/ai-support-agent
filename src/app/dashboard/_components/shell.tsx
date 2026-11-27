@@ -67,6 +67,7 @@ export function DashboardShell({
 }) {
   const role = ROLE_LABEL[session.role] ?? session.role
   const logoutNext = session.role === 'platform_admin' ? '/admin/login' : '/tenant/login'
+  const testVoiceHref = session.tenantId ? `/voice?tenant=${encodeURIComponent(session.tenantId)}` : '/voice'
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-content-1 antialiased">
@@ -97,7 +98,7 @@ export function DashboardShell({
           </form>
 
           <a
-            href="/voice"
+            href={testVoiceHref}
             target="_blank"
             rel="noopener noreferrer"
             className={cx('hidden items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 sm:inline-flex', focusRing)}
