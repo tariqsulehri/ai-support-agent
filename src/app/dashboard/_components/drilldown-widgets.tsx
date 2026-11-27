@@ -2,8 +2,6 @@
 
 import { useState, type MouseEvent } from 'react'
 import Link from 'next/link'
-import { formatLabel } from '@/lib/admin/forms'
-import type { DashboardAnalytics } from '@/lib/dashboard/types'
 import { GradientStatTile, type GradientTone } from '@/components/admin/gradient-tile'
 import type { HelpContent } from '@/components/admin/help-tip'
 import { DetailDrawer, type DrawerTone } from '@/components/ui/detail-drawer'
@@ -434,17 +432,3 @@ export function InteractiveInsightList({
   )
 }
 
-/**
- * Helper to build breakdown rows from DashboardAnalytics CountItems.
- */
-export function buildBreakdown(
-  items: DashboardAnalytics['statusCounts'],
-  total: number,
-  limit = 6
-) {
-  return items.slice(0, limit).map((it) => ({
-    label: formatLabel(it.label),
-    value: it.count.toLocaleString(),
-    share: total > 0 ? Math.round((it.count / total) * 100) : 0,
-  }))
-}

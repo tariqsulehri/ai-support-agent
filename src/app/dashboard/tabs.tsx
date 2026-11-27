@@ -25,8 +25,19 @@ import {
   InteractiveInsightList,
   InteractiveKpiGrid,
   InteractiveMetricStrip,
-  buildBreakdown,
 } from './_components/drilldown-widgets'
+
+function buildBreakdown(
+  items: DashboardAnalytics['statusCounts'],
+  total: number,
+  limit = 6
+) {
+  return items.slice(0, limit).map((it) => ({
+    label: formatLabel(it.label),
+    value: it.count.toLocaleString(),
+    share: total > 0 ? Math.round((it.count / total) * 100) : 0,
+  }))
+}
 import { Icon } from './_components/icons'
 import { CHART_HELP, METRIC_HELP } from './help'
 import { btnPrimary, btnSecondary } from './_components/ui'
