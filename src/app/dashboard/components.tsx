@@ -8,6 +8,7 @@ import { Badge, EmptyState, Panel, toneForQuality, toneForSentiment, toneForUrge
 import { btnPrimary, cx } from './_components/ui'
 import { CARD_SHADOW_HOVER, cardHeaderBand, cardSurface } from '@/components/admin/surface'
 import { HelpTip, type HelpInput } from '@/components/admin/help-tip'
+import { InteractiveNeedsAttention, type AttentionSummaryItem } from './_components/drilldown-widgets'
 
 // Barrel exports so tabs and other modules import from one place.
 export { Badge, EmptyState, InfoTip, Panel, PanelHeader, StatCard, percent, toneForQuality } from './_components/primitives'
@@ -54,17 +55,13 @@ function leadDisplayName(call: DashboardCall): string {
  * Overview summary shown inside the gradient page header: lead-capture card on the
  * left, pipeline and readiness figures on the right. No wrapper of its own.
  */
-type AttentionItem = { key: string; text: string; href?: string; action?: string; tone: 'alert' | 'warn' | 'ok' }
-
-const ATTENTION_DOT = { alert: 'bg-rose-500', warn: 'bg-amber-500', ok: 'bg-emerald-500' } as const
-
 function countText(n: number, one: string, many: string) {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`
 }
 
 /**
- * The Overview header's job: say what needs doing now and link straight to it.
- * Replaces a summary that repeated the KPI tiles below.
+ * The Overview header's job: say what needs doing now and let the user click any
+ * summary item to open the DetailDrawer with context and direct links.
  */
 export function NeedsAttention({
   analytics,
@@ -73,7 +70,7 @@ export function NeedsAttention({
   analytics: DashboardAnalytics
   hrefs: { hotLeads: string; followUps: string; conversations: string }
 }) {
-  const items: AttentionItem[] = []
+  const items: AttentionSummaryItem[] = []
   if (analytics.overdueFollowUps > 0) {
     items.push({
       key: 'overdue',
@@ -81,6 +78,8 @@ export function NeedsAttention({
       href: hrefs.followUps,
       action: 'Open follow-up queue',
       tone: 'alert',
+      detail: `${countText(analytics.overdueFollowUps, 'open lead has', 'open leads have')} a scheduled follow-up date that has already passed (out of ${analytics.openFollowUps.toLocaleString()} total scheduled).`,
+      impact: 'Overdue follow-ups are the fastest source of lost deals. Contacting these leads restores response SLA.',
     })
   }
   if (analytics.hotLeads > 0) {
@@ -90,6 +89,8 @@ export function NeedsAttention({
       href: hrefs.hotLeads,
       action: 'View hot leads',
       tone: 'warn',
+      detail: `${countText(analytics.hotLeads, 'visitor was', 'visitors were')} classified by the AI as strong purchase intent in the selected period.`,
+      impact: 'Hot leads have clear buying signals (budget, urgency, or project scope) and convert best when contacted immediately.',
     })
   }
   if (analytics.emailFailures > 0) {
@@ -99,6 +100,8 @@ export function NeedsAttention({
       href: hrefs.conversations,
       action: 'Check conversations',
       tone: 'alert',
+      detail: `${countText(analytics.emailFailures, 'conversation recap email', 'conversation recap emails')} failed SMTP delivery.`,
+      impact: 'Failed summary emails mean your team may miss real-time lead alerts. Verify SMTP settings in Agent setup.',
     })
   }
   if (analytics.overdueFollowUps === 0) {
@@ -108,31 +111,18 @@ export function NeedsAttention({
         analytics.openFollowUps > 0
           ? `No overdue follow-ups (${countText(analytics.openFollowUps, 'scheduled', 'scheduled')})`
           : 'No follow-ups scheduled',
+      href: hrefs.followUps,
+      action: 'Open follow-up queue',
       tone: 'ok',
+      detail:
+        analytics.openFollowUps > 0
+          ? `All ${analytics.openFollowUps.toLocaleString()} scheduled follow-ups are on track with no past-due dates.`
+          : 'There are currently no overdue or scheduled follow-ups in the queue.',
+      impact: 'Keeping follow-up dates current on qualified leads ensures predictable pipeline progression.',
     })
   }
 
-  return (
-    <section aria-labelledby="needs-attention-title" className="rounded-xl bg-white p-3.5 text-slate-900 shadow-sm">
-      <h2 id="needs-attention-title" className="text-sm font-semibold">Needs attention</h2>
-      <ul className="mt-2 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2 xl:grid-cols-3">
-        {items.map((item) => (
-          <li key={item.key} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cx('h-2 w-2 shrink-0 rounded-full', ATTENTION_DOT[item.tone])} aria-hidden="true" />
-            <span className={cx('font-medium', item.tone === 'ok' ? 'text-slate-600' : 'text-slate-900')}>{item.text}</span>
-            {item.href && item.action && (
-              <Link
-                href={item.href}
-                className="font-semibold text-[#0052ff] underline decoration-[#0052ff]/30 underline-offset-4 hover:decoration-[#0052ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052ff]/40 rounded"
-              >
-                {item.action}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
+  return <InteractiveNeedsAttention items={items} />
 }
 
 export type StripMetric = { label: string; value: string; context?: string; help: HelpInput }

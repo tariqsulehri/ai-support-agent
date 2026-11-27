@@ -7,14 +7,12 @@ import { GlossyBarChart, GlossyDonutChart, MonthlyCallVolumeChart } from '@/comp
 import { capabilityCards, featureCards, softClasses, technologyGroups } from './constants'
 import {
   Badge,
-  CommunicationList,
   Distribution,
   DonutChart,
   EmptyState,
   InfoTip,
   LeadDetailPanel,
   LeadQueueList,
-  MetricStrip,
   PaginationControls,
   Panel,
   PanelHeader,
@@ -23,6 +21,12 @@ import {
   percent,
 } from './components'
 import { ConversationsTable } from './_components/conversations-table'
+import {
+  InteractiveInsightList,
+  InteractiveKpiGrid,
+  InteractiveMetricStrip,
+  buildBreakdown,
+} from './_components/drilldown-widgets'
 import { Icon } from './_components/icons'
 import { CHART_HELP, METRIC_HELP } from './help'
 import { btnPrimary, btnSecondary } from './_components/ui'
@@ -69,82 +73,201 @@ export function OverviewTab({ analytics }: { analytics: DashboardAnalytics }) {
 
   return (
     <div className="space-y-5">
-      {/* Band 1: Executive Summary KPIs */}
-      <SectionBand title="Key results" subtitle="For the date range and filters above">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            icon="communications"
-            label="Conversations"
-            value={n.toLocaleString()}
-            context={n !== analytics.totalCalls ? `of ${analytics.totalCalls.toLocaleString()} all time` : undefined}
-            detail="chats with website visitors"
-            tooltip={METRIC_HELP.conversations}
-          />
-          <StatCard
-            tone="emerald"
-            icon="user"
-            label="Leads captured"
-            value={analytics.callsWithLead.toLocaleString()}
-            context={`${percent(analytics.callsWithLead, n)}% of conversations`}
-            detail="visitors who left contact details"
-            progress={percent(analytics.callsWithLead, n)}
-            tooltip={METRIC_HELP.leadsCaptured}
-          />
-          <StatCard
-            tone="amber"
-            icon="ready"
-            label="Hot leads"
-            value={analytics.hotLeads.toLocaleString()}
-            context={`${percent(analytics.hotLeads, n)}% of conversations`}
-            detail="ready to buy, contact these first"
-            progress={percent(analytics.hotLeads, n)}
-            tooltip={METRIC_HELP.hotLeads}
-          />
-          <StatCard
-            tone="purple"
-            icon="check"
-            label="In pipeline"
-            value={analytics.qualifiedPipeline.toLocaleString()}
-            context={`${percent(analytics.qualifiedPipeline, n)}% of conversations`}
-            detail="qualified, proposal or won"
-            progress={percent(analytics.qualifiedPipeline, n)}
-            tooltip={METRIC_HELP.pipeline}
-          />
-        </div>
+      {/* Band 1: Key results (click any card/title to open DetailDrawer) */}
+      <SectionBand title="Key results" subtitle="For the date range and filters above · click any card for details">
+        <InteractiveKpiGrid
+          items={[
+            {
+              id: 'conversations',
+              icon: 'communications',
+              tone: 'blue',
+              label: 'Conversations',
+              value: n.toLocaleString(),
+              context: n !== analytics.totalCalls ? `of ${analytics.totalCalls.toLocaleString()} all time` : undefined,
+              detail: 'chats with website visitors',
+              tooltip: METRIC_HELP.conversations,
+              drawer: {
+                id: 'conversations',
+                title: 'Conversations',
+                subtitle: 'Total voice and text sessions matching current filters',
+                value: n.toLocaleString(),
+                context: n !== analytics.totalCalls ? `of ${analytics.totalCalls.toLocaleString()} all time` : 'all recorded sessions',
+                tone: 'blue',
+                help: METRIC_HELP.conversations,
+                breakdownTitle: 'Top Visitor Intents',
+                breakdown: buildBreakdown(analytics.intentCounts, n),
+                actionHref: '/dashboard?tab=communications',
+                actionLabel: 'Inspect all conversations →',
+              },
+            },
+            {
+              id: 'leads-captured',
+              icon: 'user',
+              tone: 'emerald',
+              label: 'Leads captured',
+              value: analytics.callsWithLead.toLocaleString(),
+              context: `${percent(analytics.callsWithLead, n)}% of conversations`,
+              detail: 'visitors who left contact details',
+              progress: percent(analytics.callsWithLead, n),
+              tooltip: METRIC_HELP.leadsCaptured,
+              drawer: {
+                id: 'leads-captured',
+                title: 'Leads Captured',
+                subtitle: 'Conversations where contact or company details were captured',
+                value: analytics.callsWithLead.toLocaleString(),
+                context: `${percent(analytics.callsWithLead, n)}% capture rate`,
+                tone: 'emerald',
+                help: METRIC_HELP.leadsCaptured,
+                breakdownTitle: 'Lead Quality Mix',
+                breakdown: buildBreakdown(analytics.leadQualityCounts, n),
+                actionHref: '/dashboard?tab=leads',
+                actionLabel: 'Open Lead Pipeline →',
+              },
+            },
+            {
+              id: 'hot-leads',
+              icon: 'ready',
+              tone: 'amber',
+              label: 'Hot leads',
+              value: analytics.hotLeads.toLocaleString(),
+              context: `${percent(analytics.hotLeads, n)}% of conversations`,
+              detail: 'ready to buy, contact these first',
+              progress: percent(analytics.hotLeads, n),
+              tooltip: METRIC_HELP.hotLeads,
+              drawer: {
+                id: 'hot-leads',
+                title: 'Hot Leads',
+                subtitle: 'High purchase-intent prospects prioritized by AI scoring',
+                value: analytics.hotLeads.toLocaleString(),
+                context: `${percent(analytics.hotLeads, n)}% of conversations`,
+                tone: 'amber',
+                help: METRIC_HELP.hotLeads,
+                breakdownTitle: 'Urgency Distribution',
+                breakdown: buildBreakdown(analytics.urgencyCounts, n),
+                actionHref: '/dashboard?tab=leads&quality=hot',
+                actionLabel: 'View hot leads →',
+              },
+            },
+            {
+              id: 'in-pipeline',
+              icon: 'check',
+              tone: 'violet',
+              label: 'In pipeline',
+              value: analytics.qualifiedPipeline.toLocaleString(),
+              context: `${percent(analytics.qualifiedPipeline, n)}% of conversations`,
+              detail: 'qualified, proposal or won',
+              progress: percent(analytics.qualifiedPipeline, n),
+              tooltip: METRIC_HELP.pipeline,
+              drawer: {
+                id: 'in-pipeline',
+                title: 'In Pipeline',
+                subtitle: 'Leads progressed to Qualified, Proposal, or Won',
+                value: analytics.qualifiedPipeline.toLocaleString(),
+                context: `${percent(analytics.qualifiedPipeline, n)}% progression rate`,
+                tone: 'violet',
+                help: METRIC_HELP.pipeline,
+                breakdownTitle: 'Pipeline Stage Counts',
+                breakdown: buildBreakdown(analytics.statusCounts, n),
+                actionHref: '/dashboard?tab=leads',
+                actionLabel: 'Manage pipeline stages →',
+              },
+            },
+          ]}
+        />
       </SectionBand>
 
-      {/* Band 2: Operational Health & Engagement */}
-      <SectionBand title="More metrics" subtitle="Readiness, tone, summary emails and follow-ups">
-        <MetricStrip
+      {/* Band 2: More metrics (click any metric for details) */}
+      <SectionBand title="More metrics" subtitle="Readiness, tone, summary emails and follow-ups · click any figure for details">
+        <InteractiveMetricStrip
           title="Operational metrics"
-          metrics={[
-            { label: 'Readiness score', value: `${analytics.conversionReadiness}%`, context: 'sales-ready', help: METRIC_HELP.readiness },
-            { label: 'Avg. messages', value: String(analytics.averageMessages), context: 'per conversation', help: METRIC_HELP.averageMessages },
-            { label: 'Positive tone', value: `${percent(positive, n)}%`, context: plural(positive, 'conversation'), help: METRIC_HELP.positiveSentiment },
+          items={[
             {
-              label: 'Summary emails',
+              id: 'readiness',
+              title: 'Readiness score',
+              subtitle: 'Weighted conversion readiness across active conversations',
+              value: `${analytics.conversionReadiness}%`,
+              context: 'sales-ready',
+              tone: 'blue',
+              help: METRIC_HELP.readiness,
+              breakdownTitle: 'Readiness Inputs',
+              breakdown: [
+                { label: 'Hot leads (2x weight)', value: analytics.hotLeads },
+                { label: 'Pipeline (qualified+)', value: analytics.qualifiedPipeline },
+                { label: 'Captured leads', value: analytics.callsWithLead },
+              ],
+              actionHref: '/dashboard?tab=leads',
+              actionLabel: 'Open Lead Pipeline →',
+            },
+            {
+              id: 'avg-messages',
+              title: 'Avg. messages',
+              subtitle: 'Conversation depth per visitor session',
+              value: String(analytics.averageMessages),
+              context: 'per conversation',
+              tone: 'slate',
+              help: METRIC_HELP.averageMessages,
+              actionHref: '/dashboard?tab=communications',
+              actionLabel: 'Read transcripts →',
+            },
+            {
+              id: 'positive-tone',
+              title: 'Positive tone',
+              subtitle: 'AI sentiment analysis across sessions',
+              value: `${percent(positive, n)}%`,
+              context: plural(positive, 'conversation'),
+              tone: 'emerald',
+              help: METRIC_HELP.positiveSentiment,
+              breakdownTitle: 'Sentiment Breakdown',
+              breakdown: buildBreakdown(analytics.sentimentCounts, n),
+              actionHref: '/dashboard?tab=communications',
+              actionLabel: 'Inspect conversations →',
+            },
+            {
+              id: 'summary-emails',
+              title: 'Summary emails',
+              subtitle: 'Automated SMTP call recap delivery status',
               value: analytics.emailSent.toLocaleString(),
               context: analytics.emailFailures ? `${analytics.emailFailures.toLocaleString()} failed` : 'sent',
+              tone: analytics.emailFailures ? 'rose' : 'emerald',
               help: METRIC_HELP.summaryEmails,
+              breakdownTitle: 'Delivery Summary',
+              breakdown: [
+                { label: 'Delivered', value: analytics.emailSent },
+                { label: 'Failed', value: analytics.emailFailures },
+              ],
+              actionHref: '/dashboard?tab=communications',
+              actionLabel: 'Check delivery →',
             },
             {
-              label: 'Overdue follow-ups',
+              id: 'overdue-followups',
+              title: 'Overdue follow-ups',
+              subtitle: 'Open leads past their scheduled follow-up date',
               value: analytics.overdueFollowUps.toLocaleString(),
               context: `of ${analytics.openFollowUps.toLocaleString()} scheduled`,
+              tone: analytics.overdueFollowUps > 0 ? 'rose' : 'emerald',
               help: METRIC_HELP.overdueFollowUps,
+              actionHref: '/dashboard?tab=ai',
+              actionLabel: 'Open follow-up queue →',
             },
             {
-              label: 'Top service',
+              id: 'top-service',
+              title: 'Top service',
+              subtitle: 'Most requested offering detected in conversations',
               value: topService ? topService.count.toLocaleString() : '—',
               context: topService ? formatLabel(topService.label) : 'none detected yet',
+              tone: 'violet',
               help: METRIC_HELP.topService,
+              breakdownTitle: 'Top Requested Services',
+              breakdown: buildBreakdown(analytics.serviceCounts, n),
+              actionHref: '/dashboard?tab=communications',
+              actionLabel: 'Explore service requests →',
             },
           ]}
         />
       </SectionBand>
 
       {/* Band 3: Volume & Stage Funnel */}
-      <SectionBand title="Trends and pipeline" subtitle="Conversations per month and where leads are in the sales process">
+      <SectionBand title="Volume & Pipeline Funnel" subtitle="Monthly call trend and sales stage conversion">
         <div className="grid gap-3 xl:grid-cols-[1.3fr_1fr]">
           <MonthlyCallVolumeChart
             title="Conversations by month"
@@ -156,7 +279,7 @@ export function OverviewTab({ analytics }: { analytics: DashboardAnalytics }) {
       </SectionBand>
 
       {/* Band 4: Conversation Intelligence Dimensions */}
-      <SectionBand title="What visitors want" subtitle="Lead quality, intent, tone, services and location, as rated by the AI">
+      <SectionBand title="Conversation Intelligence" subtitle="AI-classified lead quality, intent, sentiment, and geography">
         <div className="grid gap-3 xl:grid-cols-2">
           <DonutChart
             title="Lead quality"
@@ -193,8 +316,7 @@ export function LeadsTab({
   leadPicked?: boolean
   showAnonymous?: boolean
   contactToggleHref: string
-  /** Builds the link that opens a lead while keeping the current filters, page and toggle. */
-  selectLeadHref: (id: string) => string
+  selectLeadHref?: (id: string) => string
 }) {
   const n = analytics.filteredCalls
   const hidden = analytics.hiddenAnonymous
@@ -249,11 +371,11 @@ export function LeadsTab({
 
       {/* Master–Detail CRM Workspace: compact queue on the left, sticky inspector on the right */}
       <SectionBand
-        title={showAnonymous ? 'All conversations' : 'Leads'}
+        title="Lead Pipeline Workspace"
         subtitle={
           showAnonymous
-            ? 'Including visitors who left no contact details. Select one to work on it.'
-            : `${plural(listedLeads, 'visitor')} who left contact details. Select one to work on it.`
+            ? 'Showing all conversations — select any row to inspect and update status'
+            : `${plural(listedLeads, 'visitor')} with contact details — select any lead to manage`
         }
       >
         <div className="grid gap-4 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.3fr)] xl:items-start">
@@ -314,8 +436,8 @@ export function CommunicationsTab({
   const isFiltered = pagination && pagination.totalRecords > 0 && pagination.filteredRecords === 0
   return (
     <SectionBand
-      title="All conversations"
-      subtitle="Newest first. Select Inspect on a row to read the summary, key points and transcript."
+      title="Conversation Intelligence Grid"
+      subtitle="Newest first — click Inspect on any row for AI summary, key points, and transcript"
     >
       <div className="space-y-3">
         {pagination && pagination.filteredRecords > 0 && (
@@ -342,7 +464,7 @@ export function CommunicationsTab({
             }
           />
         ) : (
-          <ConversationsTable key={pagination?.page ?? 1} calls={calls} canEdit={canEdit} />
+          <ConversationsTable calls={calls} canEdit={canEdit} />
         )}
 
         {pagination && <PaginationControls pagination={pagination} />}
@@ -353,25 +475,10 @@ export function CommunicationsTab({
 
 /* ───────────────────────── AI ───────────────────────── */
 
-function InsightList({ items, tone }: { items: string[]; tone: 'blue' | 'rose' }) {
-  const styles = tone === 'blue' ? 'border-blue-200 bg-blue-50/60' : 'border-rose-200 bg-rose-50/60'
-  const dot = tone === 'blue' ? 'bg-[#0052ff]' : 'bg-rose-500'
-  return (
-    <ul className="space-y-2.5">
-      {items.map((item) => (
-        <li key={item} className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-xs leading-relaxed text-slate-800 ${styles}`}>
-          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export function AiTab({ analytics, canEdit = true }: { analytics: DashboardAnalytics; canEdit?: boolean }) {
   return (
     <div className="space-y-5">
-      <SectionBand title="Suggestions and warnings" subtitle="Worked out from the conversations in view">
+      <SectionBand title="Suggestions and warnings" subtitle="Click any recommendation or risk alert to inspect details">
         <div className="grid gap-3.5 xl:grid-cols-2">
           <Panel>
             <PanelHeader
@@ -380,7 +487,12 @@ export function AiTab({ analytics, canEdit = true }: { analytics: DashboardAnaly
               description="What to do next, worked out from the conversations in view each time this page loads."
             />
             <div className="p-4 sm:p-5">
-              <InsightList items={analytics.aiRecommendations} tone="blue" />
+              <InteractiveInsightList
+                items={analytics.aiRecommendations}
+                tone="blue"
+                actionHref="/dashboard?tab=leads"
+                actionLabel="Open Lead Pipeline"
+              />
             </div>
           </Panel>
 
@@ -392,28 +504,35 @@ export function AiTab({ analytics, canEdit = true }: { analytics: DashboardAnaly
               description="Things that could cost you leads: unhappy visitors, complaints, new leads untouched for over a day, and failed emails."
             />
             <div className="p-4 sm:p-5">
-              <InsightList items={analytics.riskSignals} tone="rose" />
+              <InteractiveInsightList
+                items={analytics.riskSignals}
+                tone="rose"
+                actionHref="/dashboard?tab=communications"
+                actionLabel="Inspect Conversations"
+              />
             </div>
           </Panel>
         </div>
       </SectionBand>
 
-      <SectionBand title="Follow-up queue" subtitle="Open leads to contact next, soonest due first">
+      <SectionBand title="Priority Action Queue" subtitle="Open hot leads, high-urgency records, and due follow-ups">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-              Hot, high-urgency or scheduled <InfoTip label="Follow-up queue" text={CHART_HELP.followUpQueue} align="left" />
+              Follow-up queue <InfoTip label="Follow-up queue" text={CHART_HELP.followUpQueue} align="left" />
             </span>
             <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-semibold text-[#0052ff]">
               {plural(analytics.followUpQueue.length, 'priority record')}
             </span>
           </div>
-          <CommunicationList
-            calls={analytics.followUpQueue}
-            canEdit={canEdit}
-            emptyTitle="You’re all caught up"
-            emptyDescription="No open hot leads, high-urgency conversations or scheduled follow-ups right now."
-          />
+          {analytics.followUpQueue.length === 0 ? (
+            <EmptyState
+              title="You’re all caught up"
+              description="No open hot leads, high-urgency conversations or scheduled follow-ups right now."
+            />
+          ) : (
+            <ConversationsTable calls={analytics.followUpQueue} canEdit={canEdit} />
+          )}
         </div>
       </SectionBand>
     </div>
@@ -424,8 +543,9 @@ export function AiTab({ analytics, canEdit = true }: { analytics: DashboardAnaly
 
 export function CapabilitiesTab() {
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-3">
+    <div className="space-y-5">
+      <SectionBand title="Core Capabilities" subtitle="Voice engagement, lead operations, and executive reporting">
+        <div className="grid gap-3.5 lg:grid-cols-3">
         {capabilityCards.map((card) => (
           <Panel key={card.title}>
             <PanelHeader title={card.title} description={card.summary} />
@@ -439,47 +559,52 @@ export function CapabilitiesTab() {
             </ul>
           </Panel>
         ))}
-      </div>
+        </div>
+      </SectionBand>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        {featureCards.map((card, index) => (
-          <Panel key={card.title}>
-            <PanelHeader
-              title={card.title}
-              actions={
-                <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${softClasses[index % softClasses.length]}`}>
-                  {card.items.length} items
-                </span>
-              }
-            />
-            <ul className="space-y-2 p-5 sm:p-6">
-              {card.items.map((item) => (
-                <li key={item} className="rounded-xl border border-slate-200/80 px-3.5 py-2 text-xs leading-relaxed text-slate-700">
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ))}
-      </div>
-
-      <Panel>
-        <PanelHeader title="Application stack" description="Runtime, AI, data and delivery tools behind the Support Agent." />
-        <div className="grid gap-4 p-5 sm:p-6 md:grid-cols-2 xl:grid-cols-4">
-          {technologyGroups.map((group) => (
-            <div key={group.title} className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">{group.title}</h3>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {group.items.map((item) => (
-                  <span key={item} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
-                    {item}
+      <SectionBand title="Feature Matrix" subtitle="Dashboard filters, management tools, and automation">
+        <div className="grid gap-3.5 xl:grid-cols-3">
+          {featureCards.map((card, index) => (
+            <Panel key={card.title}>
+              <PanelHeader
+                title={card.title}
+                actions={
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${softClasses[index % softClasses.length]}`}>
+                    {card.items.length} items
                   </span>
+                }
+              />
+              <ul className="space-y-2 p-4 sm:p-5">
+                {card.items.map((item) => (
+                  <li key={item} className="rounded-xl border border-slate-200/80 px-3.5 py-2 text-xs leading-relaxed text-slate-700">
+                    {item}
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </Panel>
           ))}
         </div>
-      </Panel>
+      </SectionBand>
+
+      <SectionBand title="Platform Architecture" subtitle="Runtime, AI models, persistence, and delivery stack">
+        <Panel>
+          <PanelHeader title="Application stack" description="Runtime, AI, data and delivery tools behind the Support Agent." />
+          <div className="grid gap-3.5 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-4">
+            {technologyGroups.map((group) => (
+              <div key={group.title} className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">{group.title}</h3>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {group.items.map((item) => (
+                    <span key={item} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </SectionBand>
     </div>
   )
 }
@@ -561,68 +686,68 @@ export function PlatformTenantsTab({ tenants }: { tenants: ManagedTenantSummary[
 
       <SectionBand title="Tenant Directory" subtitle="Quick lookup — click Manage to configure domains, keys, and team">
         <Panel>
-        <PanelHeader
-          title="Tenant accounts"
-          description="Open a tenant to configure domains, subscription, users and setup."
-          actions={
-            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">{tenants.length} total</span>
-          }
-        />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-xs">
-            <thead className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <tr>
-                <th scope="col" className="px-5 py-3.5">Tenant</th>
-                <th scope="col" className="px-5 py-3.5">Allowed domains</th>
-                <th scope="col" className="px-5 py-3.5">Subscription</th>
-                <th scope="col" className="px-5 py-3.5">OpenAI key</th>
-                <th scope="col" className="px-5 py-3.5">Status</th>
-                <th scope="col" className="px-5 py-3.5 text-right"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {tenants.length === 0 ? (
+          <PanelHeader
+            title="Tenant accounts"
+            description="Open a tenant to configure domains, subscription, users and setup."
+            actions={
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">{tenants.length} total</span>
+            }
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-left text-xs">
+              <thead className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-slate-500">No tenants configured yet.</td>
+                  <th scope="col" className="px-5 py-3.5">Tenant</th>
+                  <th scope="col" className="px-5 py-3.5">Allowed domains</th>
+                  <th scope="col" className="px-5 py-3.5">Subscription</th>
+                  <th scope="col" className="px-5 py-3.5">OpenAI key</th>
+                  <th scope="col" className="px-5 py-3.5">Status</th>
+                  <th scope="col" className="px-5 py-3.5 text-right"><span className="sr-only">Actions</span></th>
                 </tr>
-              ) : (
-                tenants.map((tenant) => (
-                  <tr key={tenant.tenantId} className="transition-colors hover:bg-slate-50/80">
-                    <td className="px-5 py-4">
-                      <p className="text-sm font-semibold text-slate-950">{tenant.companyName}</p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-400">{tenant.tenantId}</p>
-                    </td>
-                    <td className="px-5 py-4 text-slate-600">
-                      <span className="line-clamp-2 break-words">{tenant.domains.length ? tenant.domains.join(', ') : 'No domains'}</span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge tone={tenant.subscriptionStatus === 'active' || tenant.subscriptionStatus === 'trial' ? 'good' : 'warn'}>
-                          {formatLabel(tenant.subscriptionStatus)}
-                        </Badge>
-                        <Badge tone="indigo">{formatLabel(tenant.subscriptionType)}</Badge>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <Badge tone={tenant.hasOpenAiKey ? 'good' : 'warn'}>{tenant.hasOpenAiKey ? 'Configured' : 'Missing'}</Badge>
-                    </td>
-                    <td className="px-5 py-4">
-                      <Badge tone={tenant.status === 'active' ? 'good' : tenant.status === 'disabled' ? 'warn' : 'neutral'}>
-                        {formatLabel(tenant.status)}
-                      </Badge>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <Link href={`/admin/tenants/${tenant.tenantId}`} className={`${btnPrimary} h-8 px-3.5`}>
-                        Manage →
-                      </Link>
-                    </td>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {tenants.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-8 text-center text-slate-500">No tenants configured yet.</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
+                ) : (
+                  tenants.map((tenant) => (
+                    <tr key={tenant.tenantId} className="transition-colors hover:bg-slate-50/80">
+                      <td className="px-5 py-4">
+                        <p className="text-sm font-semibold text-slate-950">{tenant.companyName}</p>
+                        <p className="mt-0.5 font-mono text-xs text-slate-400">{tenant.tenantId}</p>
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        <span className="line-clamp-2 break-words">{tenant.domains.length ? tenant.domains.join(', ') : 'No domains'}</span>
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge tone={tenant.subscriptionStatus === 'active' || tenant.subscriptionStatus === 'trial' ? 'good' : 'warn'}>
+                            {formatLabel(tenant.subscriptionStatus)}
+                          </Badge>
+                          <Badge tone="indigo">{formatLabel(tenant.subscriptionType)}</Badge>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <Badge tone={tenant.hasOpenAiKey ? 'good' : 'warn'}>{tenant.hasOpenAiKey ? 'Configured' : 'Missing'}</Badge>
+                      </td>
+                      <td className="px-5 py-4">
+                        <Badge tone={tenant.status === 'active' ? 'good' : tenant.status === 'disabled' ? 'warn' : 'neutral'}>
+                          {formatLabel(tenant.status)}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <Link href={`/admin/tenants/${tenant.tenantId}`} className={`${btnPrimary} h-8 px-3.5`}>
+                          Manage →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
       </SectionBand>
     </div>
   )
@@ -642,44 +767,46 @@ export function TenantConfigurationTab({ tenantId, detail }: { tenantId?: string
   const email = detail.settings.emailNotifications
 
   return (
-    <Panel>
-      <PanelHeader
-        title={detail.tenant.companyName}
-        icon="configuration"
-        description="Configure the agent persona, OpenAI credentials, lead database, SMTP alerts, domain verification and the website embed snippet."
-        actions={<Link href={settingsHref} className={btnPrimary}>Open configuration →</Link>}
-      />
+    <SectionBand title="Agent & Integration Readiness" subtitle="Summary of credentials, database, domain verification, and email alerts">
+      <Panel>
+        <PanelHeader
+          title={detail.tenant.companyName}
+          icon="configuration"
+          description="Configure the agent persona, OpenAI credentials, lead database, SMTP alerts, domain verification and the website embed snippet."
+          actions={<Link href={settingsHref} className={btnPrimary}>Open configuration →</Link>}
+        />
 
-      <div className="grid gap-3.5 p-5 sm:p-6 md:grid-cols-2">
-        <ConfigurationStatus
-          label="OpenAI key"
-          detail={detail.openAiSecret ? `Stored as ${detail.openAiSecret.maskedValue}.` : 'No OpenAI key configured.'}
-          complete={Boolean(detail.openAiSecret)}
-        />
-        <ConfigurationStatus
-          label="Lead database"
-          detail={detail.databaseUrlSecret ? `Stored as ${detail.databaseUrlSecret.maskedValue}.` : 'Using the platform database.'}
-          complete={Boolean(detail.databaseUrlSecret)}
-          optional
-        />
-        <ConfigurationStatus
-          label="Verified domain"
-          detail={verifiedDomains.length ? `${plural(verifiedDomains.length, 'verified domain')}.` : 'Domain verification is pending.'}
-          complete={verifiedDomains.length > 0}
-        />
-        <ConfigurationStatus
-          label="SMTP email"
-          detail={
-            email?.enabled
-              ? detail.smtpPasswordSecret
-                ? `Enabled as ${detail.smtpPasswordSecret.maskedValue}.`
-                : 'SMTP is enabled but the password is not stored yet.'
-              : 'Not enabled. Configure SMTP to email call summaries.'
-          }
-          complete={Boolean(email?.enabled && detail.smtpPasswordSecret)}
-          optional={!email?.enabled}
-        />
-      </div>
-    </Panel>
+        <div className="grid gap-3.5 p-4 sm:p-5 md:grid-cols-2">
+          <ConfigurationStatus
+            label="OpenAI key"
+            detail={detail.openAiSecret ? `Stored as ${detail.openAiSecret.maskedValue}.` : 'No OpenAI key configured.'}
+            complete={Boolean(detail.openAiSecret)}
+          />
+          <ConfigurationStatus
+            label="Lead database"
+            detail={detail.databaseUrlSecret ? `Stored as ${detail.databaseUrlSecret.maskedValue}.` : 'Using the platform database.'}
+            complete={Boolean(detail.databaseUrlSecret)}
+            optional
+          />
+          <ConfigurationStatus
+            label="Verified domain"
+            detail={verifiedDomains.length ? `${plural(verifiedDomains.length, 'verified domain')}.` : 'Domain verification is pending.'}
+            complete={verifiedDomains.length > 0}
+          />
+          <ConfigurationStatus
+            label="SMTP email"
+            detail={
+              email?.enabled
+                ? detail.smtpPasswordSecret
+                  ? `Enabled as ${detail.smtpPasswordSecret.maskedValue}.`
+                  : 'SMTP is enabled but the password is not stored yet.'
+                : 'Not enabled. Configure SMTP to email call summaries.'
+            }
+            complete={Boolean(email?.enabled && detail.smtpPasswordSecret)}
+            optional={!email?.enabled}
+          />
+        </div>
+      </Panel>
+    </SectionBand>
   )
 }

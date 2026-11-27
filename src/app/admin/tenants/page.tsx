@@ -15,10 +15,12 @@ import {
   type ButtonVariant,
 } from '@/components/admin/action-form'
 import { buttonClasses } from '@/components/admin/button-styles'
-import { CountPill, GradientStatTile, SectionCard } from '@/components/admin/gradient-tile'
+import { CountPill, SectionCard } from '@/components/admin/gradient-tile'
 import { cardSurface } from '@/components/admin/surface'
 import { AdminTabs, type AdminTabMeta } from './_components/admin-tabs'
 import { TenantDirectory, type DirectoryRow } from './_components/tenant-directory'
+import { TenantInspectTrigger } from './_components/tenant-inspect-trigger'
+import { InteractiveKpiGrid } from '@/app/dashboard/_components/drilldown-widgets'
 import { Icon, type IconName } from '@/app/dashboard/_components/icons'
 import { formatLabel } from '@/lib/admin/forms'
 import {
@@ -154,13 +156,18 @@ function TenantIdentity({ tenant }: { tenant: ManagedTenantSummary }) {
         {initials(tenant.companyName)}
       </span>
       <div className="min-w-0">
-        <Link
-          href={`/admin/tenants/${tenant.tenantId}`}
-          className="block truncate font-semibold text-slate-950 outline-none hover:text-[#0052ff] focus-visible:underline"
-        >
-          {tenant.companyName}
-        </Link>
-        <p className="truncate font-mono text-xs text-slate-500">{tenant.tenantId}</p>
+        <TenantInspectTrigger
+          tenant={{
+            tenantId: tenant.tenantId,
+            companyName: tenant.companyName,
+            status: tenant.status,
+            domains: tenant.domains,
+            subscriptionStatus: tenant.subscriptionStatus,
+            subscriptionType: tenant.subscriptionType,
+            billingCycle: tenant.billingCycle,
+            hasOpenAiKey: tenant.hasOpenAiKey,
+          }}
+        />
       </div>
     </div>
   )
@@ -755,44 +762,146 @@ export default async function AdminTenantsPage() {
           </div>
         </header>
 
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Tenant totals">
-          <GradientStatTile
-            label="Active"
-            value={enabledCount}
-            context={`of ${tenants.length}`}
-            detail="Serving runtime requests"
-            tone="emerald"
-            icon="check"
-            progress={share(enabledCount, tenants.length)}
-          />
-          <GradientStatTile
-            label="Disabled"
-            value={disabledCount}
-            context={`of ${tenants.length}`}
-            detail="Paused by an admin"
-            tone="amber"
-            icon="clock"
-            progress={share(disabledCount, tenants.length)}
-          />
-          <GradientStatTile
-            label="Archived"
-            value={archivedTenants.length}
-            context={`of ${tenants.length}`}
-            detail="Blocked until reactivated"
-            tone="slate"
-            icon="archive"
-            progress={share(archivedTenants.length, tenants.length)}
-          />
-          <GradientStatTile
-            label="OpenAI ready"
-            value={openAiReadyCount}
-            context={`of ${activeTenants.length}`}
-            detail="API key configured (non-archived)"
-            tone="blue"
-            icon="ai"
-            progress={share(openAiReadyCount, activeTenants.length)}
-          />
-        </section>
+        <InteractiveKpiGrid
+          columnsClass="grid-cols-2 gap-3 lg:grid-cols-4"
+          items={[
+            {
+              id: 'active-tenants',
+              label: 'Active',
+              value: enabledCount,
+              context: `of ${tenants.length}`,
+              detail: 'Serving runtime requests',
+              tone: 'emerald',
+              icon: 'check',
+              progress: share(enabledCount, tenants.length),
+              tooltip: {
+                what: 'Tenants currently enabled and serving live widget and voice requests.',
+                how: 'Count of non-archived tenants with lifecycle status = active.',
+                next: 'Review disabled or archived accounts if an active customer should be live.',
+              },
+              drawer: {
+                id: 'active-tenants',
+                title: 'Active Tenants',
+                subtitle: 'Accounts currently serving live requests',
+                value: enabledCount,
+                context: `of ${tenants.length} total accounts (${share(enabledCount, tenants.length)}%)`,
+                tone: 'emerald',
+                help: {
+                  what: 'Tenants currently enabled and serving live widget and voice requests.',
+                  how: 'Count of non-archived tenants with lifecycle status = active.',
+                  next: 'Ensure every active tenant has a verified domain and OpenAI key.',
+                },
+                breakdownTitle: 'Lifecycle Breakdown',
+                breakdown: [
+                  { label: 'Active', value: enabledCount, share: share(enabledCount, tenants.length) },
+                  { label: 'Disabled', value: disabledCount, share: share(disabledCount, tenants.length) },
+                  { label: 'Archived', value: archivedTenants.length, share: share(archivedTenants.length, tenants.length) },
+                ],
+                actionHref: '/admin/tenants?tab=tenants&status=active',
+                actionLabel: 'Filter active tenants →',
+              },
+            },
+            {
+              id: 'disabled-tenants',
+              label: 'Disabled',
+              value: disabledCount,
+              context: `of ${tenants.length}`,
+              detail: 'Paused by an admin',
+              tone: 'amber',
+              icon: 'clock',
+              progress: share(disabledCount, tenants.length),
+              tooltip: {
+                what: 'Tenants temporarily paused by a platform administrator.',
+                how: 'Count of tenants with lifecycle status = disabled.',
+                next: 'Re-enable paused tenants from the Tenants directory when ready.',
+              },
+              drawer: {
+                id: 'disabled-tenants',
+                title: 'Disabled Tenants',
+                subtitle: 'Temporarily paused accounts',
+                value: disabledCount,
+                context: `of ${tenants.length} total accounts`,
+                tone: 'amber',
+                help: {
+                  what: 'Tenants temporarily paused by a platform administrator.',
+                  how: 'Count of tenants with lifecycle status = disabled.',
+                  next: 'Re-enable paused tenants from the Tenants directory when ready.',
+                },
+                actionHref: '/admin/tenants?tab=tenants&status=disabled',
+                actionLabel: 'View disabled tenants →',
+              },
+            },
+            {
+              id: 'archived-tenants',
+              label: 'Archived',
+              value: archivedTenants.length,
+              context: `of ${tenants.length}`,
+              detail: 'Blocked until reactivated',
+              tone: 'slate',
+              icon: 'archive',
+              progress: share(archivedTenants.length, tenants.length),
+              tooltip: {
+                what: 'Archived tenant accounts whose runtime endpoints are blocked.',
+                how: 'Count of tenants with lifecycle status = archived.',
+                next: 'Open the Archived tab to inspect or reactivate an account.',
+              },
+              drawer: {
+                id: 'archived-tenants',
+                title: 'Archived Tenants',
+                subtitle: 'Accounts blocked from runtime access',
+                value: archivedTenants.length,
+                context: `of ${tenants.length} total accounts`,
+                tone: 'slate',
+                help: {
+                  what: 'Archived tenant accounts whose runtime endpoints are blocked.',
+                  how: 'Count of tenants with lifecycle status = archived.',
+                  next: 'Open the Archived tab to inspect or reactivate an account.',
+                },
+                actionHref: '/admin/tenants?tab=archived',
+                actionLabel: 'Open Archived tab →',
+              },
+            },
+            {
+              id: 'openai-ready',
+              label: 'OpenAI ready',
+              value: openAiReadyCount,
+              context: `of ${activeTenants.length}`,
+              detail: 'API key configured (non-archived)',
+              tone: 'blue',
+              icon: 'ai',
+              progress: share(openAiReadyCount, activeTenants.length),
+              tooltip: {
+                what: 'Non-archived tenants with an encrypted OpenAI API key stored.',
+                how: 'Non-archived tenants with openAiSecret present ÷ all non-archived tenants.',
+                next: 'Open any tenant missing a key to configure its OpenAI integration.',
+              },
+              drawer: {
+                id: 'openai-ready',
+                title: 'OpenAI Key Readiness',
+                subtitle: 'Non-archived tenants with encrypted OpenAI credentials',
+                value: openAiReadyCount,
+                context: `of ${activeTenants.length} non-archived (${share(openAiReadyCount, activeTenants.length)}%)`,
+                tone: 'blue',
+                help: {
+                  what: 'Non-archived tenants with an encrypted OpenAI API key stored.',
+                  how: 'Non-archived tenants with openAiSecret present ÷ all non-archived tenants.',
+                  next: 'Open any tenant missing a key to configure its OpenAI integration.',
+                },
+                breakdownTitle: 'Credential Coverage',
+                breakdown: [
+                  { label: 'Key configured', value: openAiReadyCount, share: share(openAiReadyCount, activeTenants.length) },
+                  {
+                    label: 'Missing key',
+                    value: Math.max(0, activeTenants.length - openAiReadyCount),
+                    share: share(Math.max(0, activeTenants.length - openAiReadyCount), activeTenants.length),
+                  },
+                ],
+                actionHref: '/admin/tenants?tab=tenants',
+                actionLabel: 'Inspect tenant directory →',
+              },
+            },
+          ]}
+        />
 
         <AdminTabs
           defaultTab="overview"

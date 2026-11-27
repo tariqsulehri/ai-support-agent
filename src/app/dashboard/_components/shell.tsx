@@ -69,7 +69,7 @@ export function DashboardShell({
   const logoutNext = session.role === 'platform_admin' ? '/admin/login' : '/tenant/login'
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f8fafc] text-slate-900 antialiased">
+    <div className="flex min-h-screen flex-col bg-canvas text-content-1 antialiased">
       <a href="#dashboard-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:shadow">
         Skip to content
       </a>

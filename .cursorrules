@@ -1,8 +1,17 @@
-# Rules
+# Rules (Standard for All Agents)
 
+## Deployment Restriction (MANDATORY)
 DO NOT deploy containers until the user explicitly says to.
-
 - Never execute remote container deployment (`deploy.sh`, `docker compose up`, `docker compose down`, rebuilding remote images) on the remote VM (`161.97.110.121`) unless the user explicitly requests or confirms a deployment in their current prompt.
 - Do not rsync or push deployment code to the remote server automatically upon completing a code change.
 - Perform all testing, building, and validation strictly locally.
+- When deployment is explicitly authorized, only target `web-ai-agent` on port `3060` without disturbing other containers.
 
+## UI/UX & Side Panel Detail Standard (MANDATORY)
+- Before creating or modifying any UI, read and follow `.agent/skills/interactive-ui-standards/SKILL.md`.
+- Whenever a user clicks a title, summary item, KPI card, metric strip item, insight alert, or table row, show details in the reusable slide-over panel (`src/components/ui/detail-drawer.tsx`).
+- Keep `DetailDrawer` modular, accessible (`role="dialog"`, `aria-modal="true"`, `Escape` & backdrop close), and performant (server-computed props passed to client trigger islands, zero extra round-trips).
+- Never nest interactive `<button>`/`<a>` elements inside another `<button>`.
+- Never build flat UI where all contents are mixed together; maintain clear visual depth and strict content/domain segregation across tabs.
+- Use progressive disclosure (summary first, details on request via `DetailDrawer`) rather than showing all raw details upfront.
+- Always follow internationally recognized standards for Development (SOLID/modular), UI/UX & Accessibility (WCAG 2.1/2.2 AA, WAI-ARIA), Color Scheme & Themes (semantic tokens, >= 4.5:1 contrast), and Functional/Non-Functional Requirements (OWASP security, performance, scalability).
